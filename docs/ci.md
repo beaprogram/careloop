@@ -21,6 +21,10 @@ The scratch org job only runs for pull requests from this repository, because fo
 
 To try it against an org that has only `force-app` deployed: `scripts/ci/run-apex-tests.sh <org alias>`. `APEX_CLASSES_DIR`, `APEX_STALL_MINUTES` and `APEX_OUTPUT_DIR` change the defaults.
 
+## Run logs
+
+On 2026-12-18 the logs of runs 1 to 4 on pull request #1 were deleted because the login and scratch org steps printed the Dev Hub org ID and My Domain URL. The run records remain. Those steps now write their output to a file and print only a short status.
+
 ## Run the same checks locally
 
 ```
