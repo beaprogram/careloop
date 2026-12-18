@@ -398,3 +398,29 @@ While taking screenshots, the Needs Attention list view showed the text `docs/ru
 ### Prevention
 
 Do not put file names with domain-like extensions (`.md`, `.io`, `.ai`, `.sh`) in text that Lightning displays. Refer to runbook entries by ID.
+
+## RB-013: An Apex test fails only between 04:00 and 08:00 UTC
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-18
+**Area:** Apex tests, time zones
+
+### Symptom
+
+A full test run from `main` at 04:30 UTC had 1 failure: `IntakeFlowTest.createsNewBorrowerAndReserves`, "Expected: 2027-01-07, Actual: 2027-01-08". The same test passed in every earlier run.
+
+### Diagnosis
+
+The test users from `TestDataFactory` are in America/Halifax. The user running the tests is in America/Los_Angeles, the scratch org default. `Date.today()` uses the running user's time zone. The test built the due date inside `System.runAs` (Halifax, already 2026-12-18) and compared it outside (Los Angeles, still 2026-12-17). The flow was correct.
+
+### Fix
+
+The test now keeps the due date it sent to the flow and compares against that value, so both dates come from the same user.
+
+### Verify
+
+`sf apex run test --test-level RunLocalTests` at 04:31 UTC, inside the failing window: 127 of 127 passed.
+
+### Prevention
+
+In a test, read `Date.today()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
