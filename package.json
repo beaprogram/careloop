@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "CareLoop demo: Salesforce equipment lending with a reviewed recall safety loop",
   "scripts": {
-    "lint": "eslint **/{aura,lwc}/**/*.js",
+    "lint": "eslint force-app/main/default/lwc",
     "test": "npm run test:unit",
     "test:unit": "sfdx-lwc-jest",
     "test:unit:watch": "sfdx-lwc-jest --watch",

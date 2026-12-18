@@ -25,20 +25,22 @@ private class FeedSizeProbeTest {
   }
 
   @IsTest
-  static void parsesBothWays() {
+  static void parsesUntyped() {
     Test.setMock(HttpCalloutMock.class, new SmallFeed());
-    Test.startTest();
     FeedSizeProbe.runParse('untyped');
-    FeedSizeProbe.runParse('streaming');
-    Test.stopTest();
     Assert.areEqual(
-      2,
-      [
-        SELECT COUNT()
-        FROM Integration_Log__c
-        WHERE Status__c = 'Succeeded'
-        WITH SYSTEM_MODE
-      ]
+      'Succeeded',
+      [SELECT Status__c FROM Integration_Log__c WITH SYSTEM_MODE].Status__c
+    );
+  }
+
+  @IsTest
+  static void parsesStreaming() {
+    Test.setMock(HttpCalloutMock.class, new SmallFeed());
+    FeedSizeProbe.runParse('streaming');
+    Assert.areEqual(
+      'Succeeded',
+      [SELECT Status__c FROM Integration_Log__c WITH SYSTEM_MODE].Status__c
     );
   }
 }

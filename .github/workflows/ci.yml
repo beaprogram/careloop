@@ -1,0 +1,109 @@
+name: CI
+
+# Scratch org work runs on pull requests only: the Dev Hub allows 6 new scratch orgs a day.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Format, lint, Jest, Code Analyzer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Prettier
+        run: npm run prettier:verify
+      - name: ESLint (LWC)
+        run: npm run lint
+      - name: Jest (LWC)
+        run: npm run test:unit:coverage
+      - name: Install Salesforce CLI and Code Analyzer
+        run: |
+          npm install --global @salesforce/cli
+          sf plugins install code-analyzer
+      - name: Code Analyzer (fails on High or Critical)
+        run: mkdir -p .code-analyzer && sf code-analyzer run --workspace force-app --rule-selector Recommended --severity-threshold 2 --output-file code-analyzer-results.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-reports
+          path: |
+            coverage/
+            code-analyzer-results.html
+          if-no-files-found: ignore
+
+  relay:
+    name: recall-relay tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: recall-relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B test
+
+  scratch-org:
+    name: Scratch org deploy and Apex tests
+    needs: static
+    # Pull requests from forks get no secrets, so they skip this job.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SCRATCH_ALIAS: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Salesforce CLI
+        run: npm install --global @salesforce/cli
+      - name: Log in to the Dev Hub (JWT bearer flow, External Client App)
+        env:
+          SF_DEVHUB_CLIENT_ID: ${{ secrets.SF_DEVHUB_CLIENT_ID }}
+          SF_DEVHUB_USERNAME: ${{ secrets.SF_DEVHUB_USERNAME }}
+          SF_DEVHUB_JWT_KEY: ${{ secrets.SF_DEVHUB_JWT_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SF_DEVHUB_JWT_KEY" > "$RUNNER_TEMP/devhub.key"
+          sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub
+          rm -f "$RUNNER_TEMP/devhub.key"
+      - name: Create scratch org (expires in 1 day even if deletion fails)
+        run: sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15
+      - name: Deploy force-app
+        run: sf project deploy start --source-dir force-app --wait 30
+      - name: Run Apex tests
+        run: sf apex run test --test-level RunLocalTests --code-coverage --result-format human --output-dir apex-results --wait 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apex-results
+          path: apex-results/
+          if-no-files-found: ignore
+      - name: Delete scratch org
+        if: always()
+        run: sf org delete scratch --target-org "$SCRATCH_ALIAS" --no-prompt || echo "No scratch org to delete"

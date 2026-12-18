@@ -61,16 +61,14 @@ public with sharing class ReservationService {
       Result r = new Result();
       results.add(r);
       if (req == null || req.itemId == null || req.borrowerId == null) {
-        r.errorCode = MISSING_INPUT;
-        r.message = 'Choose an item and a borrower.';
-        continue;
+        setError(r, MISSING_INPUT, 'Choose an item and a borrower.');
+      } else {
+        itemIds.add(req.itemId);
       }
-      itemIds.add(req.itemId);
     }
     if (itemIds.isEmpty()) {
       return results;
     }
-
     Map<Id, Equipment_Item__c> locked;
     try {
       locked = EquipmentItemSelector.selectForUpdate(itemIds);
@@ -78,42 +76,61 @@ public with sharing class ReservationService {
       // User mode query failed: the running user lacks access to equipment items.
       for (Result r : results) {
         if (r.errorCode == null) {
-          r.errorCode = NO_ACCESS;
-          r.message = 'You do not have access to reserve equipment. Ask an admin for the CareLoop Staff permission set.';
+          setError(
+            r,
+            NO_ACCESS,
+            'You do not have access to reserve equipment. Ask an admin for the CareLoop Staff permission set.'
+          );
         }
       }
       return results;
     }
+    Plan plan = new Plan(LoanPolicySelector.loanLengthDays());
+    for (Integer i = 0; i < requests.size(); i++) {
+      if (results[i].errorCode == null) {
+        plan.decide(i, requests[i], results[i], locked.get(requests[i].itemId));
+      }
+    }
+    plan.save(results);
+    return results;
+  }
 
-    Integer defaultDays = LoanPolicySelector.loanLengthDays();
+  /** Loans and item updates to write, built after the lock is held. */
+  private with sharing class Plan {
+    Integer defaultDays;
     List<Loan__c> loans = new List<Loan__c>();
     List<Integer> loanToRequest = new List<Integer>();
     Map<Id, Equipment_Item__c> itemUpdates = new Map<Id, Equipment_Item__c>();
 
-    for (Integer i = 0; i < requests.size(); i++) {
-      Request req = requests[i];
-      Result r = results[i];
-      if (r.errorCode != null) {
-        continue;
-      }
-      Equipment_Item__c item = locked.get(req.itemId);
+    Plan(Integer defaultDays) {
+      this.defaultDays = defaultDays;
+    }
+
+    void decide(Integer index, Request req, Result r, Equipment_Item__c item) {
       if (item == null) {
-        r.errorCode = ITEM_NOT_FOUND;
-        r.message = 'That item does not exist or you cannot see it.';
+        setError(
+          r,
+          ITEM_NOT_FOUND,
+          'That item does not exist or you cannot see it.'
+        );
       } else if (itemUpdates.containsKey(item.Id)) {
-        r.errorCode = DUPLICATE_IN_REQUEST;
-        r.message =
+        setError(
+          r,
+          DUPLICATE_IN_REQUEST,
           'Item ' +
-          item.Asset_Tag__c +
-          ' was already reserved earlier in this request.';
+            item.Asset_Tag__c +
+            ' was already reserved earlier in this request.'
+        );
       } else if (item.Status__c != 'Available') {
-        r.errorCode = ITEM_NOT_AVAILABLE;
-        r.message =
+        setError(
+          r,
+          ITEM_NOT_AVAILABLE,
           'Item ' +
-          item.Asset_Tag__c +
-          ' is no longer available. Its status is ' +
-          item.Status__c +
-          '.';
+            item.Asset_Tag__c +
+            ' is no longer available. Its status is ' +
+            item.Status__c +
+            '.'
+        );
       } else {
         loans.add(
           new Loan__c(
@@ -126,7 +143,7 @@ public with sharing class ReservationService {
             Channel__c = req.channel
           )
         );
-        loanToRequest.add(i);
+        loanToRequest.add(index);
         itemUpdates.put(
           item.Id,
           new Equipment_Item__c(Id = item.Id, Status__c = 'Reserved')
@@ -134,7 +151,10 @@ public with sharing class ReservationService {
       }
     }
 
-    if (!loans.isEmpty()) {
+    void save(List<Result> results) {
+      if (loans.isEmpty()) {
+        return;
+      }
       Savepoint sp = Database.setSavepoint();
       try {
         insert as user loans;
@@ -142,10 +162,9 @@ public with sharing class ReservationService {
       } catch (DmlException e) {
         Database.rollback(sp);
         for (Integer idx : loanToRequest) {
-          results[idx].errorCode = 'SAVE_FAILED';
-          results[idx].message = e.getDmlMessage(0);
+          setError(results[idx], 'SAVE_FAILED', e.getDmlMessage(0));
         }
-        return results;
+        return;
       }
       for (Integer j = 0; j < loans.size(); j++) {
         Result r = results[loanToRequest[j]];
@@ -154,6 +173,10 @@ public with sharing class ReservationService {
         r.message = 'Reserved.';
       }
     }
-    return results;
+  }
+
+  private static void setError(Result r, String code, String message) {
+    r.errorCode = code;
+    r.message = message;
   }
 }
