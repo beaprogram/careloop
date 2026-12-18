@@ -10,6 +10,17 @@ Workflow: `.github/workflows/ci.yml`. It runs on pull requests to `main` (and by
 
 The scratch org job only runs for pull requests from this repository, because forks get no secrets. The Dev Hub allows 3 active and 6 new scratch orgs a day, so scratch orgs are never created on every push. The 1-day duration is a second safety net if deletion ever fails.
 
+## How the Apex test step decides pass or fail
+
+`scripts/ci/run-apex-tests.sh` runs the Apex tests. It does not trust the exit code of `sf apex run test --wait`, which is 0 when the wait runs out (docs/runbook.md RB-015).
+
+1. It starts `RunLocalTests` and polls the run's `ApexTestQueueItem` records until every class is Completed, Failed or Aborted.
+2. It fetches the finished result and runs `scripts/ci/check-apex-result.js`. That passes only when every `@IsTest` method and `@TestSetup` method in `force-app/main/default/classes` appears in the result, every test method passed, and no other test ran.
+3. If the queue has not finished after 15 minutes, the run counts as stalled. The script writes `apex-results/attempt-1/stall-report.txt` (queue status, classes not completed, elapsed time) before the scratch org is deleted, aborts the queued classes and runs all tests once more. The log shows `RETRY` and the job summary says a retry was used.
+4. A failed test is never retried. A second stall fails the step.
+
+To try it against an org that has only `force-app` deployed: `scripts/ci/run-apex-tests.sh <org alias>`. `APEX_CLASSES_DIR`, `APEX_STALL_MINUTES` and `APEX_OUTPUT_DIR` change the defaults.
+
 ## Run the same checks locally
 
 ```

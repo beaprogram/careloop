@@ -72,7 +72,7 @@ jobs:
     # Pull requests from forks get no secrets, so they skip this job.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SCRATCH_ALIAS: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -114,19 +114,12 @@ jobs:
           echo "Scratch org created: $SCRATCH_ALIAS"
       - name: Deploy force-app
         run: sf project deploy start --source-dir force-app --wait 30
-      - name: Run Apex tests
-        # The CLI exits 0 when --wait runs out before the run finishes, so the step also checks
-        # that a finished, passing result file exists (docs/runbook.md RB-015).
-        run: |
-          sf apex run test --test-level RunLocalTests --code-coverage --result-format human --output-dir apex-results --wait 30
-          result=$(ls apex-results/test-result-707*.json 2>/dev/null | grep -v codecoverage | head -n 1 || true)
-          if [ -z "$result" ]; then
-            echo "::error::The Apex test run did not finish within the wait time."
-            echo "Test classes that had not completed:"
-            sf data query --target-org "$SCRATCH_ALIAS" --query "SELECT ApexClass.Name, Status, ExtendedStatus FROM ApexTestQueueItem WHERE ParentJobId = '$(cat apex-results/test-run-id.txt)' AND Status != 'Completed'" || true
-            exit 1
-          fi
-          jq -e '.summary.outcome == "Passed"' "$result" > /dev/null
+      - name: Run Apex tests (one retry only if the run stalls)
+        # The script polls the test queue, records a stall report before the org is deleted,
+        # retries once only for a stall (never for a failed test) and passes only when every
+        # test method in force-app ran and passed (docs/runbook.md RB-015, RB-016).
+        timeout-minutes: 40
+        run: scripts/ci/run-apex-tests.sh "$SCRATCH_ALIAS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

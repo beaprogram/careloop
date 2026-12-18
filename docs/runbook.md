@@ -479,7 +479,15 @@ Run 3 stalled the same way earlier the same day. There the run did finish after 
 
 ### Fix
 
-The step now checks for a finished result file and requires `summary.outcome` to be `Passed`. If there is no result, it fails and lists the test classes that had not completed (`ApexTestQueueItem`), before the scratch org is deleted. Checked locally with a stand-in `sf` for four cases: pass (exit 0), timeout (exit 1), failed result (exit 1) and CLI failure (exit 100). The query was checked against careloop-dev. Not yet run on GitHub (docs/blocked.md B-006).
+First version (not run on GitHub): the step checked for a finished result file with `summary.outcome` equal to `Passed`, and listed the classes still queued when there was none.
+
+Current version: `scripts/ci/run-apex-tests.sh` (docs/ci.md). It no longer relies on `--wait`. It polls the test queue, and on a finished run it checks the result against the source: every `@IsTest` and `@TestSetup` method in `force-app` must appear, every test method must pass and nothing else may run. A run whose queue has not finished after 15 minutes is a stall: the script records the queue status, the classes not completed and the elapsed time before the scratch org is deleted, aborts the run and starts it once more. A failed test is never retried, and a second stall fails the step (docs/decisions.md D-037).
+
+Checked locally before pushing:
+
+- Result checker: the run 4 result passes (112 test methods and 12 setup methods expected, all ran). The run 3 result fails (2 failed tests, 2 expected tests that never ran). Edited copies of the run 4 result with one test missing, one setup missing, one test listed twice or one test failed all fail.
+- Script with a stand-in `sf`: pass (exit 0), failed test (exit 1, no retry), one stall then a pass (exit 0, retry shown), two stalls (exit 1), run not started (exit 1).
+- Script against careloop-dev: with a 0-minute stall limit it wrote both stall reports, aborted both runs (queue items set to Aborted) and failed. With the default limit it passed: 115 test methods and 12 setup methods (careloop-dev also has the `experiments` test class), matching the CLI's 127 tests ran.
 
 ### Prevention
 
