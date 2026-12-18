@@ -163,7 +163,7 @@ public with sharing class RecallSyncJob implements Queueable, Database.AllowsCal
     log.Message__c = (why +
       ' Last error: ' +
       detail +
-      ' See docs/runbook.md for what to check.')
+      ' See the CareLoop runbook, entries RB-007 and RB-008, for what to check.')
       .left(32000);
     RecallSyncService.saveLog(log);
   }

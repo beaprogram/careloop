@@ -42,7 +42,13 @@ private class SupportDrillsTest {
     Assert.areEqual('Needs Attention', log.Status__c);
     Assert.areEqual('Server Error', log.Error_Category__c);
     Assert.areEqual(503, log.Http_Status__c);
-    Assert.isTrue(log.Message__c.contains('docs/runbook.md'), log.Message__c);
+    Assert.isTrue(
+      log.Message__c.contains('runbook, entries RB-007 and RB-008'),
+      log.Message__c
+    );
+    // Lightning turns text like "name.md" into a link to an outside site (RB-012), so log
+    // messages must not contain file names with a domain-like extension.
+    Assert.isFalse(log.Message__c.contains('.md'), log.Message__c);
     Assert.areEqual(
       36,
       log.Correlation_Id__c.length(),
