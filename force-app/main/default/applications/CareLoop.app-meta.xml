@@ -1,15 +1,17 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
     <brand>
         <headerColor>#0B5D5B</headerColor>
         <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
     </brand>
-    <description>CareLoop demo: equipment lending with a reviewed recall safety loop. Fictional program, synthetic data.</description>
+    <description
+  >CareLoop demo: equipment lending with a reviewed recall safety loop. Fictional program, synthetic data.</description>
     <formFactors>Large</formFactors>
     <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
     <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
     <label>CareLoop</label>
     <navType>Standard</navType>
-    <tabs>standard-Contact</tabs><tabs>Equipment_Item__c</tabs><tabs>Equipment_Model__c</tabs><tabs>Loan__c</tabs>
+    <tabs>standard-Contact</tabs><tabs>Equipment_Item__c</tabs><tabs
+  >Equipment_Model__c</tabs><tabs>Loan__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

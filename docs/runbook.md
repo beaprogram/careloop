@@ -30,14 +30,14 @@ See more help with --help
 
 ### Timeline
 
-| Time | Event |
-|---|---|
-| about 21:17 | First CLI login to the Developer Edition org with `--set-default-dev-hub`. |
+| Time             | Event                                                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| about 21:17      | First CLI login to the Developer Edition org with `--set-default-dev-hub`.                                                                                |
 | after that login | `sf org list` showed `isDevHub: false`. A query on `ScratchOrgInfo` failed with `INVALID_TYPE`, so the Dev Hub objects were not available to the API yet. |
-| before 21:25 | The Dev Hub page in Setup was checked again: Enable Dev Hub was switched on and the page was reloaded. |
-| by 21:25 | `SELECT COUNT() FROM ScratchOrgInfo` succeeded, so Dev Hub was active in the org. |
-| 21:42 | Scratch org creation failed with `NotADevHubError`. |
-| 21:43 | Logged in again. The same create command then succeeded in 12.95 seconds. |
+| before 21:25     | The Dev Hub page in Setup was checked again: Enable Dev Hub was switched on and the page was reloaded.                                                    |
+| by 21:25         | `SELECT COUNT() FROM ScratchOrgInfo` succeeded, so Dev Hub was active in the org.                                                                         |
+| 21:42            | Scratch org creation failed with `NotADevHubError`.                                                                                                       |
+| 21:43            | Logged in again. The same create command then succeeded in 12.95 seconds.                                                                                 |
 
 ### Diagnosis
 
@@ -108,3 +108,83 @@ Expected: all tests pass.
 ### Prevention
 
 Code review checks that new queries and DML declare an access mode. Code Analyzer rules for CRUD and FLS run in CI (checkpoint 6).
+
+---
+
+## RB-003: npm install fails with ERESOLVE on a fresh Salesforce DX project
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Node tooling
+
+### Symptom
+
+`npm install` stopped with `ERESOLVE unable to resolve dependency tree`. The report said `peer eslint@"^7.5.0 || ^8.0.0 || ^9.0.0" from @babel/eslint-parser`, while the project asked for `eslint@^10.16.0`.
+
+### Diagnosis
+
+The generated `package.json` asks for eslint 10, but `@lwc/eslint-plugin-lwc` needs `@babel/eslint-parser`, which does not support eslint 10 yet.
+
+### Fix
+
+Pin eslint to `^9.39.0` in `package.json` (decision D-012). Do not use `--force` or `--legacy-peer-deps`, which hide the conflict.
+
+### Verify
+
+`npm install` finishes and `npx eslint --version` prints a 9.x version.
+
+---
+
+## RB-004: Script gets 401 INVALID_AUTH_HEADER with the token from sf org display
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Salesforce CLI, scripts
+
+### Symptom
+
+The first version of the concurrency script read `accessToken` from `sf org display --json` and every REST call returned `401 INVALID_AUTH_HEADER`.
+
+### Diagnosis
+
+Salesforce CLI 2.162.7 redacts the access token in `sf org display` output. The value was a placeholder, not a session token.
+
+### Fix
+
+The script now gets a connection from the existing CLI login through `@salesforce/core` (`Org.create(...).getConnection()` and `refreshAuth()`). The token stays in memory.
+
+### Verify
+
+`node scripts/concurrency/reserve-race.mjs --org careloop-dev --rounds 1 --concurrency 5` prints a result line with `"pass":true`.
+
+---
+
+## RB-005: Deploy fails with "no FlowDefinition named CareLoop_Intake;" after formatting
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Prettier, metadata XML
+
+### Symptom
+
+After running Prettier, the deploy failed on both permission sets:
+
+```
+In field: flow - no FlowDefinition named CareLoop_Intake; found
+```
+
+### Diagnosis
+
+The permission set file now had `CareLoop_Intake;` on its own line inside `<flow>`. The Prettier XML plugin formats the text of an element as embedded code when the element name matches a Prettier parser name, and `flow` is the name of Prettier's Flow (typed JavaScript) parser. The text was formatted as a JavaScript statement, which added the semicolon.
+
+### Fix
+
+`.prettierrc` turns off `embeddedLanguageFormatting` for `**/*.xml`. Regenerate or restore the affected files.
+
+### Verify
+
+`npx prettier --write "force-app/**/*.xml"` leaves `<flow>CareLoop_Intake</flow>` unchanged, and the deploy succeeds.
+
+### Prevention
+
+The pre-commit hook runs Prettier on every commit, so this fix also protects future commits.

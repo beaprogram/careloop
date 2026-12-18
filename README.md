@@ -23,22 +23,22 @@ By design, CareLoop will never place a hold automatically from a text match.
 
 Only finished work is marked Done. Everything else is planned and may change.
 
-| Step | Work | Status |
-|---|---|---|
-| 0a | Salesforce DX project and Git repository | Done |
-| 0b | First scratch org | Done |
-| 1 | Data model, permission sets, synthetic seed data | Done |
-| 2 | Intake screen flow and reservation service with row locking | Planned |
-| 3 | Visualforce checkout page | Planned |
-| 4 | Lightning Web Component item search and reserve | Planned |
-| 5 | Recall callout through the relay contract | Planned |
-| 6 | GitHub Actions pipeline with scratch org tests | Planned |
-| 7 | Recall matching, human review, safety hold, borrower tasks | Planned |
-| 8 | Relay failure handling, retries, inbound inspection API | Planned |
-| 9 | Overdue and inspection flows, Visualforce to LWC migration | Planned |
-| 10 | Bulk API 2.0 load and query tuning | Planned |
-| 11 | Support drills and runbook | Planned |
-| 12 | Architecture diagram, screenshots, measured results, demo script | Planned |
+| Step | Work                                                             | Status  |
+| ---- | ---------------------------------------------------------------- | ------- |
+| 0a   | Salesforce DX project and Git repository                         | Done    |
+| 0b   | First scratch org                                                | Done    |
+| 1    | Data model, permission sets, synthetic seed data                 | Done    |
+| 2    | Intake screen flow and reservation service with row locking      | Planned |
+| 3    | Visualforce checkout page                                        | Planned |
+| 4    | Lightning Web Component item search and reserve                  | Planned |
+| 5    | Recall callout through the relay contract                        | Planned |
+| 6    | GitHub Actions pipeline with scratch org tests                   | Planned |
+| 7    | Recall matching, human review, safety hold, borrower tasks       | Planned |
+| 8    | Relay failure handling, retries, inbound inspection API          | Planned |
+| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Planned |
+| 10   | Bulk API 2.0 load and query tuning                               | Planned |
+| 11   | Support drills and runbook                                       | Planned |
+| 12   | Architecture diagram, screenshots, measured results, demo script | Planned |
 
 ## Planned architecture
 
@@ -63,7 +63,7 @@ All people in this project will be synthetic. CareLoop will store no diagnosis, 
 
 Every number here comes from a command that was run. The command is listed beside it. Results are from the scratch org `careloop-dev` unless stated otherwise.
 
-| Date | Measurement | Result | Command |
-|---|---|---|---|
-| 2026-12-17 | Apex tests after checkpoint 1 | 11 run, 11 passed, 88% coverage of the test run | `sf apex run test --test-level RunLocalTests --code-coverage` |
-| 2026-12-17 | Recall feed size (English JSON) | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices | `curl` download, then `wc -c` and `jq` counts |
+| Date       | Measurement                     | Result                                                          | Command                                                       |
+| ---------- | ------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| 2026-12-17 | Apex tests after checkpoint 1   | 11 run, 11 passed, 88% coverage of the test run                 | `sf apex run test --test-level RunLocalTests --code-coverage` |
+| 2026-12-17 | Recall feed size (English JSON) | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices | `curl` download, then `wc -c` and `jq` counts                 |

@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Due_Date_Required_On_Loan</fullName>
     <active>true</active>
-    <description></description>
-    <errorConditionFormula>ISPICKVAL(Status__c, 'On Loan') &amp;&amp; ISBLANK(Due_Date__c)</errorConditionFormula>
+    <description />
+    <errorConditionFormula
+  >ISPICKVAL(Status__c, 'On Loan') &amp;&amp; ISBLANK(Due_Date__c)</errorConditionFormula>
     <errorDisplayField>Due_Date__c</errorDisplayField>
     <errorMessage>A loan that is On Loan needs a due date.</errorMessage>
 </ValidationRule>

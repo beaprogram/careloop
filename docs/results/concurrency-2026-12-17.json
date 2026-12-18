@@ -1,0 +1,132 @@
+{
+  "org": "scratch org",
+  "apiVersion": "v68.0",
+  "rounds": 10,
+  "concurrencyPerRound": 25,
+  "startedAt": "2026-12-18T02:08:06.793Z",
+  "results": [
+    {
+      "assetTag": "CL-0013",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 570,
+      "slowestRequestMs": 436,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0014",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 471,
+      "slowestRequestMs": 342,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0015",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 531,
+      "slowestRequestMs": 361,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0016",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 438,
+      "slowestRequestMs": 330,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0017",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 419,
+      "slowestRequestMs": 312,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0018",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 499,
+      "slowestRequestMs": 349,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0019",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 579,
+      "slowestRequestMs": 398,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0020",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 452,
+      "slowestRequestMs": 343,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0021",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 451,
+      "slowestRequestMs": 342,
+      "pass": true
+    },
+    {
+      "assetTag": "CL-0022",
+      "statusCounts": {
+        "201": 1,
+        "409": 24
+      },
+      "reservedLoansForItem": 1,
+      "itemStatusAfter": "Reserved",
+      "wallClockMs": 418,
+      "slowestRequestMs": 314,
+      "pass": true
+    }
+  ],
+  "totalRequests": 250,
+  "roundsPassed": 10,
+  "allPassed": true
+}

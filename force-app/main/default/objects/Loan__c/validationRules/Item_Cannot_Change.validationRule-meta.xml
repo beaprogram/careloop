@@ -1,9 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Item_Cannot_Change</fullName>
     <active>true</active>
-    <description></description>
-    <errorConditionFormula>NOT(ISNEW()) &amp;&amp; ISCHANGED(Equipment_Item__c)</errorConditionFormula>
+    <description />
+    <errorConditionFormula
+  >NOT(ISNEW()) &amp;&amp; ISCHANGED(Equipment_Item__c)</errorConditionFormula>
     <errorDisplayField>Equipment_Item__c</errorDisplayField>
-    <errorMessage>The item on a loan cannot be changed. Cancel this loan and create a new one.</errorMessage>
+    <errorMessage
+  >The item on a loan cannot be changed. Cancel this loan and create a new one.</errorMessage>
 </ValidationRule>
