@@ -250,3 +250,129 @@ A new run after the deploy ended after 1 attempt with Error Category "Configurat
 3. Rate Limited or Server Error after all attempts: check the relay's health endpoint and its log for the same Correlation ID.
 4. Parse Error: save the relay response for that Correlation ID and compare it with docs/relay-contract.md.
 5. After fixing the cause, start a new run: `RecallSyncJob.start()`. Notices already imported are kept.
+
+## Support drills
+
+The entries below are **deliberate exercises**, not incidents. Each one was run on 2026-12-17 against the local relay or the `careloop-dev` scratch org, and each has a regression test in `SupportDrillsTest`.
+
+## RB-008: Drill: the relay is rate limiting, failing, slow or down
+
+**Type:** Drill (deliberate exercise)
+**Area:** recall-relay, RecallSyncJob
+
+### How the drill was run
+
+The relay was started locally with `RELAY_SIMULATE=true` and a 3 second simulated delay, and called with `X-Relay-Simulate` and a known `X-Correlation-Id`:
+
+| Simulated | Relay answer                     | Time     | Relay log line                                              |
+| --------- | -------------------------------- | -------- | ----------------------------------------------------------- |
+| nothing   | 200                              | 28 ms    | `GET /api/v1/notices status=200 correlationId=drill-none-1` |
+| 429       | 429, `Retry-After: 30`           | 21 ms    | `... status=429 correlationId=drill-429-1`                  |
+| 500       | 500                              | 21 ms    | `... status=500 correlationId=drill-500-1`                  |
+| timeout   | 504 after the delay              | 3,025 ms | `... status=504 correlationId=drill-timeout-1`              |
+| no key    | 401                              |          |                                                             |
+| stopped   | connection refused (curl exit 7) |          |                                                             |
+
+### What support sees in Salesforce
+
+- 429, 500, 503, 504 and timeouts: the Integration Log shows "Retrying" with the next attempt time, then "Needs Attention" after 3 attempts, with the HTTP status and "See docs/runbook.md".
+- 401 or 403: "Needs Attention" at once, category Configuration.
+- Relay unreachable or not configured: see RB-007.
+
+### Diagnosis
+
+1. Integration Logs tab, Needs Attention list view. Copy the Correlation ID.
+2. Search the relay log for `correlationId=<that ID>`. The relay logs one line per request with the status it returned.
+3. 429: the relay asked for a pause; the job already waited for Retry-After. Repeated 429s mean the schedule runs too often.
+4. 5xx or 504: check `GET /actuator/health` on the relay and its log around that time.
+
+### Fix and verify
+
+Fix the relay, then start a new run with `RecallSyncJob.start()`. Imports are upserts on NID, so pages that were already imported are harmless to fetch again. Verify that the new log ends "Succeeded".
+
+### Regression tests
+
+`SupportDrillsTest.rb008RelayDownEndsInNeedsAttentionWithARunbookPointer`, `SupportDrillsTest.rb008SlowRelayIsRetried`, plus the relay's `NoticesApiTest` simulation tests.
+
+## RB-009: Drill: a flow fails
+
+**Type:** Drill (deliberate exercise)
+**Area:** CareLoop Loan Reminder flow
+
+### How the drill was run
+
+In `careloop-dev`, anonymous Apex started `CareLoop_Loan_Reminder` with the record ID `not-an-id`. The flow took its fault path, returned outcome `FAULT` and wrote an Integration Log: status Needs Attention, category Automation Fault, operation "Flow: Loan reminder", correlation ID = the flow interview GUID. The message was the platform's fault text, including `invalid ID field: not-an-id`. The drill log's message was then prefixed with "DRILL 2026-12-17" so nobody mistakes it for a real fault.
+
+A first attempt used `drill-not-an-id`. That string is 15 characters long, the length of a Salesforce ID, so the flow's lookup simply found no loan and the flow ended normally with "No reminder". That is also correct behaviour; it is noted here because a drill must use the same input as its regression test.
+
+### Diagnosis
+
+1. Integration Logs, Needs Attention, operation starting with "Flow:". Read the message: it names the element that failed ("look up records", "create records", "update records") and the platform error.
+2. For a record-triggered flow, the failing record is usually named in the message. For the reminder flow, the scheduled run passes one loan at a time.
+3. Setup, Paused and Failed Flow Interviews shows interviews that failed without a fault path. CareLoop flows have fault paths on every data element, so they should not appear there.
+
+### Fix and verify
+
+Fix the data or the flow. For the reminder flow, run it again for that loan: `Flow.Interview.createInterview('CareLoop_Loan_Reminder', new Map<String, Object>{'recordId' => '<loan id>'}).start();` and check the outcome. Close the log by setting its status to Succeeded with a note.
+
+### Regression test
+
+`SupportDrillsTest.rb009FlowFaultIsLoggedForSupport` (and `CareLoopFlowsTest.reminderFaultIsLogged`).
+
+## RB-010: Drill: a user is missing a permission set
+
+**Type:** Drill (deliberate exercise)
+**Area:** permission sets
+
+### How the drill was run
+
+An Apex test user with no CareLoop permission set called each entry point: the checkout, the recall review screen and the inspections API. Each answered with a message naming the permission set to ask for, and the API answered 403.
+
+While running the drill, one message was found that did not say what to do: the reviewer's serial number check said only "You do not have access to equipment items." It now adds "Ask an admin for the CareLoop Staff permission set."
+
+### Diagnosis
+
+Check what the user has (in `careloop-dev` this returned CareLoop_Admin, CareLoop_Safety_Reviewer and CareLoop_Staff for the CLI user):
+
+```sh
+sf data query --target-org careloop-dev --query "SELECT PermissionSet.Name FROM PermissionSetAssignment WHERE Assignee.Username = '<username>' AND PermissionSet.Name LIKE 'CareLoop%'"
+```
+
+| Task                                      | Permission sets                              |
+| ----------------------------------------- | -------------------------------------------- |
+| Front desk: search, reserve, check out    | CareLoop Staff                               |
+| Review recall matches, place safety holds | CareLoop Staff + CareLoop Safety Reviewer    |
+| New checkout screen (pilot)               | CareLoop Staff + CareLoop LWC Checkout Pilot |
+| Inspection tool (API only)                | CareLoop Integration only                    |
+| Seed scripts and bulk loads               | CareLoop Admin                               |
+
+### Fix and verify
+
+Assign the missing permission set (`sf org assign permset --name <name> --on-behalf-of <username>`), then have the user reload the page. Do not give the integration user anything beyond CareLoop Integration.
+
+### Regression test
+
+`SupportDrillsTest.rb010MissingPermissionGivesAnActionableMessage`.
+
+## RB-011: Drill: a lookup is slow at volume
+
+**Type:** Drill (deliberate exercise)
+**Area:** query performance
+
+### How the drill was run
+
+With 50,032 items loaded (docs/bulk-load.md), the item lookup by serial number was measured with the Query Plan before the field was indexed: TableScan, relative cost 0.677, median round trip 115 ms. After making `Serial_Number__c` an External ID: Index, relative cost 0.000133, median 57 ms (docs/results/query-plan-*-2026-12-17.json).
+
+### Diagnosis
+
+1. Run `node scripts/perf/query-plan.mjs --org <alias> --label check` or use the Query Plan tool in the Developer Console.
+2. A leading operation of TableScan with a relative cost near or above 1 means the filter cannot use an index.
+3. Check whether the filtered field is indexed: Id, Name, lookups, External ID and unique fields are; most other custom fields are not.
+
+### Fix and verify
+
+Make the filter selective on an indexed field (for text fields, mark them External ID), avoid leading `%` wildcards and negative filters, then run the query plan again. Other fields need a custom index from Salesforce Support.
+
+### Regression tests
+
+`SupportDrillsTest.rb011IndexedLookupFieldsStayIndexed` fails if someone removes the External ID flag; `SupportDrillsTest.rb011SerialLookupIsOneBoundedQuery`.

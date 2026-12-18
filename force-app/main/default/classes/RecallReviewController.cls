@@ -93,7 +93,9 @@ public with sharing class RecallReviewController {
         bySerial.get(key).add(item);
       }
     } catch (QueryException e) {
-      throw auraError('You do not have access to equipment items.');
+      throw auraError(
+        'You do not have access to equipment items. Ask an admin for the CareLoop Staff permission set.'
+      );
     }
     List<SerialHit> hits = new List<SerialHit>();
     for (String serial : serials) {
