@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Default (invented demo values)</label>
+    <protected>false</protected>
+    <values>
+        <field>Loan_Length_Days__c</field>
+        <value xsi:type="xsd:double">28</value>
+    </values>
+    <values>
+        <field>Reminder_Days_Before_Due__c</field>
+        <value xsi:type="xsd:double">3</value>
+    </values>
+    <values>
+        <field>Match_Threshold__c</field>
+        <value xsi:type="xsd:double">40</value>
+    </values>
+    <values>
+        <field>Max_Callout_Attempts__c</field>
+        <value xsi:type="xsd:double">3</value>
+    </values>
+    <values>
+        <field>Notes__c</field>
+        <value xsi:type="xsd:string">Invented demo values. Not a real lending policy.</value>
+    </values>
+</CustomMetadata>

@@ -67,3 +67,44 @@ Expected: the query returns a count without `INVALID_TYPE`, and the alias shows 
 ### Prevention
 
 After enabling Dev Hub, run both checks in Verify before the first scratch org. If the query works but `isDevHub` is still `false`, log in again before creating scratch orgs.
+
+---
+
+## RB-002: Apex tests fail with "fields being inaccessible" on plain insert
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Apex, API version 68.0
+
+### Symptom
+
+All 11 tests in `CareLoopDataModelTest` failed in test setup:
+
+```
+System.DmlException: Operation failed due to fields being inaccessible on Sobject Equipment_Item__c, check errors on Exception or Result!
+```
+
+The failing line was a plain `insert items;` in `TestDataFactory`.
+
+### Diagnosis
+
+- The Apex Reference Guide says that from API version 67.0, Apex runs in user mode by default, so object and field permissions are enforced on database operations. In API 66.0 and earlier, system mode was the default.
+- CareLoop classes use API 68.0. In a new scratch org the admin running the tests has no field-level access to newly deployed custom fields, so the plain insert was rejected.
+- A second finding while seeding data: anonymous Apex cannot use system mode at all. `sf apex run` failed with `Cannot use SYSTEM_MODE access level in anonymous execution of Apex.`
+
+### Fix
+
+- Every query and DML statement now states its access mode (decision D-001). Test setup uses `as system`. Permission tests run as a test user with `AccessLevel.USER_MODE` on purpose.
+- Added the CareLoop Admin permission set so seed scripts can run in user mode. Assign it before running `scripts/apex/seed.apex`.
+
+### Verify
+
+```
+sf apex run test --target-org careloop-dev --test-level RunLocalTests --code-coverage --wait 30
+```
+
+Expected: all tests pass.
+
+### Prevention
+
+Code review checks that new queries and DML declare an access mode. Code Analyzer rules for CRUD and FLS run in CI (checkpoint 6).

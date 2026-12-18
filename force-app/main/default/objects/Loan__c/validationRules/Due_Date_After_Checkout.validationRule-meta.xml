@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Due_Date_After_Checkout</fullName>
+    <active>true</active>
+    <description></description>
+    <errorConditionFormula>NOT(ISBLANK(Due_Date__c)) &amp;&amp; NOT(ISBLANK(Checked_Out_On__c)) &amp;&amp; Due_Date__c &lt; DATEVALUE(Checked_Out_On__c)</errorConditionFormula>
+    <errorDisplayField>Due_Date__c</errorDisplayField>
+    <errorMessage>The due date cannot be before the checkout date.</errorMessage>
+</ValidationRule>
