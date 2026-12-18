@@ -424,3 +424,29 @@ The test now keeps the due date it sent to the flow and compares against that va
 ### Prevention
 
 In a test, read `Date.today()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
+
+## RB-014: A test passes in careloop-dev but fails in a fresh CI scratch org
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-18
+**Area:** Apex tests, CI
+
+### Symptom
+
+The first GitHub Actions run with a working scratch org had 1 failure out of 124: `SupportDrillsTest.rb011SerialLookupIsOneBoundedQuery`, `System.QueryException: No such column 'Serial_Number__c' on entity 'Equipment_Item__c'`. The same test passed in careloop-dev.
+
+### Diagnosis
+
+`EquipmentItemSelector.bySerialNumbers` queries in user mode. The test called it as the user running the tests. In careloop-dev that user has the CareLoop permission sets, so the field was visible. In a new scratch org the admin has none, and in user mode a field you cannot read reports as "No such column".
+
+### Fix
+
+The test now calls the selector inside `System.runAs(TestDataFactory.reviewerUser())`, the user who runs serial checks in the app. Nothing about the assertion changed: still exactly one query and three items found.
+
+### Verify
+
+`sf apex run test --class-names SupportDrillsTest` in careloop-dev: 6 of 6 passed. The next GitHub Actions run is the check in a fresh org.
+
+### Prevention
+
+A test that reaches user-mode code must run it as a test user from `TestDataFactory`, never as the user running the tests. CI in a fresh scratch org catches this; careloop-dev cannot, because its admin has every CareLoop permission set.
