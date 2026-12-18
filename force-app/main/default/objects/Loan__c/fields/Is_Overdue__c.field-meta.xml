@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Overdue__c</fullName>
+    <description></description>
+    <label>Is Overdue</label>
+    <formula>ISPICKVAL(Status__c, 'On Loan') &amp;&amp; NOT(ISBLANK(Due_Date__c)) &amp;&amp; Due_Date__c &lt; TODAY()</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <type>Checkbox</type>
+</CustomField>

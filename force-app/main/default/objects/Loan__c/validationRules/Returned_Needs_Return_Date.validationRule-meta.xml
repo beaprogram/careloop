@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Returned_Needs_Return_Date</fullName>
+    <active>true</active>
+    <description></description>
+    <errorConditionFormula>ISPICKVAL(Status__c, 'Returned') &amp;&amp; ISBLANK(Returned_On__c)</errorConditionFormula>
+    <errorDisplayField>Returned_On__c</errorDisplayField>
+    <errorMessage>Enter the return date for a returned loan.</errorMessage>
+</ValidationRule>

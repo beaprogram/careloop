@@ -27,7 +27,7 @@ Only finished work is marked Done. Everything else is planned and may change.
 |---|---|---|
 | 0a | Salesforce DX project and Git repository | Done |
 | 0b | First scratch org | Done |
-| 1 | Data model, permission sets, synthetic seed data | Planned |
+| 1 | Data model, permission sets, synthetic seed data | Done |
 | 2 | Intake screen flow and reservation service with row locking | Planned |
 | 3 | Visualforce checkout page | Planned |
 | 4 | Lightning Web Component item search and reserve | Planned |
@@ -48,10 +48,12 @@ Only finished work is marked Done. Everything else is planned and may change.
 
 ## Data source
 
-Recall data will come from the Government of Canada Recalls and Safety Alerts open dataset:
+Recall data comes from the Government of Canada "Recalls and Safety Alerts" open dataset, published by Health Canada:
 https://open.canada.ca/data/en/dataset/d38de914-c94c-429b-8ab1-8776c31643e3
 
-The licence and required attribution will be added here after the licence on the dataset page has been checked. Tests will use a small saved sample, so they will not depend on the live feed.
+Contains information licensed under the Open Government Licence – Canada (https://open.canada.ca/en/open-government-licence-canada).
+
+CareLoop is not an official Government of Canada source and is not endorsed by Health Canada. Every recall shown in the app links to its official notice. Tests use a small saved sample of the feed, so they never depend on the live feed.
 
 ## Privacy
 
@@ -59,4 +61,9 @@ All people in this project will be synthetic. CareLoop will store no diagnosis, 
 
 ## Results
 
-No results are published yet. Every number added to this section will come from a command that was run, and the command will be listed beside it.
+Every number here comes from a command that was run. The command is listed beside it. Results are from the scratch org `careloop-dev` unless stated otherwise.
+
+| Date | Measurement | Result | Command |
+|---|---|---|---|
+| 2026-12-17 | Apex tests after checkpoint 1 | 11 run, 11 passed, 88% coverage of the test run | `sf apex run test --test-level RunLocalTests --code-coverage` |
+| 2026-12-17 | Recall feed size (English JSON) | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices | `curl` download, then `wc -c` and `jq` counts |
