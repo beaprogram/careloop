@@ -64,3 +64,23 @@ Availability changes every time someone reserves an item, so search results must
 ## D-015: Keyboard and screen reader support in the item search
 
 Rows use native `<button>` elements with an `aria-label` that names the asset tag and model, so every action works with Tab and Enter. Opening the reserve panel moves focus to its heading, Escape closes it and focus returns to the row button that opened it. Result counts, successes and errors are announced in a polite live region, and errors also use `role="alert"`. Jest runs axe-core rules with `@sa11y/jest`. jsdom has no canvas, so colour contrast is not checked in Jest.
+
+## D-016: Recall data goes through recall-relay
+
+See docs/relay-why.md for the measurements. In short: a synchronous callout to the 16 MB feed fails, a Queueable can download it but cannot parse it into objects within the 25 MB heap, and a streaming parse spends about 11 seconds of CPU before saving anything. The relay serves 50 changes in about 16.7 KB.
+
+## D-017: Relay security and data handling
+
+The relay requires an `X-Api-Key` header compared in constant time, refuses every API call if no key is configured, keeps only medical device notices, and treats every feed field as untrusted: it cleans text, keeps only official `https://recalls-rappels.canada.ca/` links and drops records with a bad NID or date. Salesforce cleans the values again before saving (defence in depth) and the UI escapes them when shown.
+
+## D-018: Named Credential with a Custom External Credential
+
+`Recall_Relay` (Named Credential) plus `Recall_Relay_Auth` (External Credential, Custom protocol) adds the `X-Api-Key` header from a named principal parameter. The key is entered in Setup, never committed. Access to the principal is granted through the Safety Reviewer and Admin permission sets. The Named Credential URL is `https://recall-relay.invalid` until a public relay URL exists, because Salesforce cannot call `localhost`.
+
+## D-019: Upsert on NID for duplicate-safe imports
+
+`Recall_Notice__c.NID__c` is a unique external ID and every import is `Database.upsert` on it. Importing the same page twice updates the same records. Duplicate NIDs inside one page are merged before the upsert, so the last version wins. Notices and integration logs are written in system mode because they are background reference data that people only read; the reason is documented in each class.
+
+## D-020: Experiments live outside force-app
+
+`experiments/` is a separate package directory for measurement code (`FeedSizeProbe` and a Remote Site Setting for the raw feed). It is deployed only to the scratch org on purpose, and CI deploys only `force-app`.
