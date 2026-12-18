@@ -115,7 +115,18 @@ jobs:
       - name: Deploy force-app
         run: sf project deploy start --source-dir force-app --wait 30
       - name: Run Apex tests
-        run: sf apex run test --test-level RunLocalTests --code-coverage --result-format human --output-dir apex-results --wait 30
+        # The CLI exits 0 when --wait runs out before the run finishes, so the step also checks
+        # that a finished, passing result file exists (docs/runbook.md RB-015).
+        run: |
+          sf apex run test --test-level RunLocalTests --code-coverage --result-format human --output-dir apex-results --wait 30
+          result=$(ls apex-results/test-result-707*.json 2>/dev/null | grep -v codecoverage | head -n 1 || true)
+          if [ -z "$result" ]; then
+            echo "::error::The Apex test run did not finish within the wait time."
+            echo "Test classes that had not completed:"
+            sf data query --target-org "$SCRATCH_ALIAS" --query "SELECT ApexClass.Name, Status, ExtendedStatus FROM ApexTestQueueItem WHERE ParentJobId = '$(cat apex-results/test-run-id.txt)' AND Status != 'Completed'" || true
+            exit 1
+          fi
+          jq -e '.summary.outcome == "Passed"' "$result" > /dev/null
       - uses: actions/upload-artifact@v4
         if: always()
         with:

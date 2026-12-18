@@ -454,3 +454,33 @@ The test now calls the selector inside `System.runAs(TestDataFactory.reviewerUse
 ### Prevention
 
 A test that reaches user-mode code must run it as a test user from `TestDataFactory`, never as the user running the tests. CI in a fresh scratch org catches this; careloop-dev cannot, because its admin has every CareLoop permission set.
+
+## RB-015: CI marks the Apex job as passed when the test run never finished
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-18
+**Area:** GitHub Actions, Salesforce CLI
+
+### Symptom
+
+Run 5 on pull request #1 showed all three jobs green. The "Run Apex tests" step took exactly 30 minutes and printed only `Run "sf apex get test -i <id> ..." to retrieve test results`. The `apex-results` artifact held only `test-run-id.txt`.
+
+### Timeline (UTC)
+
+- 06:34:46: `sf apex run test --wait 30` started in the CI scratch org.
+- 07:04:50: the wait ran out; the CLI exited 0 and the step passed.
+- 07:04:55: the workflow deleted the scratch org, so the results were lost.
+
+Run 3 stalled the same way earlier the same day. There the run did finish after 24 minutes, with one test failing as "Your request exceeded the time limit for processing" and a run time of 0 ms: the platform never ran it. Runs 2 and 4 finished their tests in about a minute.
+
+### Diagnosis
+
+`sf apex run test` treats a wait timeout as a normal exit, not a failure. The workflow trusted the exit code. Why a run stalls in a new scratch org is not known yet; the same tests have never stalled in careloop-dev.
+
+### Fix
+
+The step now checks for a finished result file and requires `summary.outcome` to be `Passed`. If there is no result, it fails and lists the test classes that had not completed (`ApexTestQueueItem`), before the scratch org is deleted. Checked locally with a stand-in `sf` for four cases: pass (exit 0), timeout (exit 1), failed result (exit 1) and CLI failure (exit 100). The query was checked against careloop-dev. Not yet run on GitHub (docs/blocked.md B-006).
+
+### Prevention
+
+Never trust only the exit code of a command that can stop waiting. Check its output for a finished result.
