@@ -18,6 +18,7 @@ public with sharing class RecallSyncService {
     AggregateResult[] latest = [
       SELECT MAX(Last_Updated__c) maxDate
       FROM Recall_Notice__c
+      WHERE Last_Updated__c != NULL
       WITH SYSTEM_MODE
     ];
     Date maxDate = (Date) latest[0].get('maxDate');

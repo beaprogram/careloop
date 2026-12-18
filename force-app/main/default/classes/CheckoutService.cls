@@ -13,34 +13,6 @@ public with sharing class CheckoutService {
   public static final String NOT_FOUND = 'NOT_FOUND';
   public static final String NO_ACCESS = 'NO_ACCESS';
 
-  public class Result {
-    public Id loanId;
-    public Boolean success = false;
-    public String errorCode;
-    public String message;
-  }
-
-  private class Transition {
-    String loanFrom;
-    String loanTo;
-    String itemFrom;
-    String itemTo;
-    String verb;
-    Transition(
-      String loanFrom,
-      String loanTo,
-      String itemFrom,
-      String itemTo,
-      String verb
-    ) {
-      this.loanFrom = loanFrom;
-      this.loanTo = loanTo;
-      this.itemFrom = itemFrom;
-      this.itemTo = itemTo;
-      this.verb = verb;
-    }
-  }
-
   private static final Transition CHECK_OUT = new Transition(
     'Reserved',
     'On Loan',
@@ -62,6 +34,43 @@ public with sharing class CheckoutService {
     'Available',
     'Cancelled'
   );
+
+  public class Result {
+    public Id loanId;
+    public Boolean success = false;
+    public String errorCode;
+    public String message;
+  }
+
+  private with sharing class Transition {
+    String loanFrom;
+    String loanTo;
+    String itemFrom;
+    String itemTo;
+    String verb;
+    Transition(
+      String loanFrom,
+      String loanTo,
+      String itemFrom,
+      String itemTo,
+      String verb
+    ) {
+      this.loanFrom = loanFrom;
+      this.loanTo = loanTo;
+      this.itemFrom = itemFrom;
+      this.itemTo = itemTo;
+      this.verb = verb;
+    }
+  }
+
+  /** Records locked for one call, plus the updates waiting to be saved. */
+  private with sharing class Work {
+    Map<Id, Loan__c> loans;
+    Map<Id, Equipment_Item__c> items;
+    Map<Id, Loan__c> loanUpdates = new Map<Id, Loan__c>();
+    Map<Id, Equipment_Item__c> itemUpdates = new Map<Id, Equipment_Item__c>();
+    List<Result> pending = new List<Result>();
+  }
 
   public static List<Result> checkOut(List<Id> loanIds, String channel) {
     return apply(loanIds, CHECK_OUT, channel);
@@ -90,88 +99,123 @@ public with sharing class CheckoutService {
         ids.add(loanId);
       }
     }
+    Work work = lock(ids);
+    if (work == null) {
+      return fail(
+        results,
+        NO_ACCESS,
+        'You do not have access to loans. Ask an admin for the CareLoop Staff permission set.'
+      );
+    }
+    for (Result r : results) {
+      check(r, work, t, channel);
+    }
+    save(work);
+    return results;
+  }
 
-    Map<Id, Loan__c> loans;
-    Map<Id, Equipment_Item__c> items;
+  /** Locks the loans and their items. Returns null when the user cannot read them. */
+  private static Work lock(Set<Id> loanIds) {
+    Work work = new Work();
     try {
-      loans = LoanSelector.selectForUpdate(ids);
+      work.loans = LoanSelector.selectForUpdate(loanIds);
       Set<Id> itemIds = new Set<Id>();
-      for (Loan__c l : loans.values()) {
+      for (Loan__c l : work.loans.values()) {
         itemIds.add(l.Equipment_Item__c);
       }
-      items = EquipmentItemSelector.selectForUpdate(itemIds);
+      work.items = EquipmentItemSelector.selectForUpdate(itemIds);
     } catch (QueryException e) {
-      for (Result r : results) {
-        r.errorCode = NO_ACCESS;
-        r.message = 'You do not have access to loans. Ask an admin for the CareLoop Staff permission set.';
-      }
-      return results;
+      return null;
     }
+    return work;
+  }
 
-    Map<Id, Loan__c> loanUpdates = new Map<Id, Loan__c>();
-    Map<Id, Equipment_Item__c> itemUpdates = new Map<Id, Equipment_Item__c>();
-    List<Result> pending = new List<Result>();
+  /** Rechecks one loan after the lock and queues its updates when the status is right. */
+  private static void check(Result r, Work work, Transition t, String channel) {
+    Loan__c loan = r.loanId == null ? null : work.loans.get(r.loanId);
+    if (loan == null) {
+      setError(r, NOT_FOUND, 'Loan not found, or you cannot see it.');
+      return;
+    }
+    Equipment_Item__c item = work.items.get(loan.Equipment_Item__c);
+    String problem = statusProblem(loan, item, t, work);
+    if (problem != null) {
+      setError(r, WRONG_STATUS, problem);
+      return;
+    }
+    Loan__c loanUpdate = new Loan__c(Id = loan.Id, Status__c = t.loanTo);
+    if (t === CHECK_OUT && String.isNotBlank(channel)) {
+      loanUpdate.Checkout_Channel__c = channel;
+    }
+    work.loanUpdates.put(loan.Id, loanUpdate);
+    work.itemUpdates.put(
+      item.Id,
+      new Equipment_Item__c(Id = item.Id, Status__c = t.itemTo)
+    );
+    r.message = t.verb + ' ' + loan.Name + ' (' + item.Asset_Tag__c + ').';
+    work.pending.add(r);
+  }
+
+  private static String statusProblem(
+    Loan__c loan,
+    Equipment_Item__c item,
+    Transition t,
+    Work work
+  ) {
+    if (work.loanUpdates.containsKey(loan.Id)) {
+      return loan.Name + ' appears twice in this request.';
+    }
+    if (loan.Status__c != t.loanFrom) {
+      return loan.Name +
+        ' is ' +
+        loan.Status__c +
+        ', not ' +
+        t.loanFrom +
+        '. Refresh the list.';
+    }
+    if (item == null || item.Status__c != t.itemFrom) {
+      return 'Item for ' +
+        loan.Name +
+        ' is ' +
+        (item == null ? 'missing' : item.Status__c) +
+        ', not ' +
+        t.itemFrom +
+        '.';
+    }
+    return null;
+  }
+
+  /** Saves all queued updates together, or none of them. */
+  private static void save(Work work) {
+    if (work.loanUpdates.isEmpty()) {
+      return;
+    }
+    Savepoint sp = Database.setSavepoint();
+    try {
+      update as user work.loanUpdates.values();
+      update as user work.itemUpdates.values();
+    } catch (DmlException e) {
+      Database.rollback(sp);
+      fail(work.pending, 'SAVE_FAILED', e.getDmlMessage(0));
+      return;
+    }
+    for (Result r : work.pending) {
+      r.success = true;
+    }
+  }
+
+  private static void setError(Result r, String code, String message) {
+    r.errorCode = code;
+    r.message = message;
+  }
+
+  private static List<Result> fail(
+    List<Result> results,
+    String code,
+    String message
+  ) {
     for (Result r : results) {
-      Loan__c loan = r.loanId == null ? null : loans.get(r.loanId);
-      if (loan == null) {
-        r.errorCode = NOT_FOUND;
-        r.message = 'Loan not found, or you cannot see it.';
-        continue;
-      }
-      Equipment_Item__c item = items.get(loan.Equipment_Item__c);
-      if (loanUpdates.containsKey(loan.Id)) {
-        r.errorCode = WRONG_STATUS;
-        r.message = loan.Name + ' appears twice in this request.';
-      } else if (loan.Status__c != t.loanFrom) {
-        r.errorCode = WRONG_STATUS;
-        r.message =
-          loan.Name +
-          ' is ' +
-          loan.Status__c +
-          ', not ' +
-          t.loanFrom +
-          '. Refresh the list.';
-      } else if (item == null || item.Status__c != t.itemFrom) {
-        r.errorCode = WRONG_STATUS;
-        r.message =
-          'Item for ' +
-          loan.Name +
-          ' is ' +
-          (item == null ? 'missing' : item.Status__c) +
-          ', not ' +
-          t.itemFrom +
-          '.';
-      } else {
-        Loan__c loanUpdate = new Loan__c(Id = loan.Id, Status__c = t.loanTo);
-        if (t === CHECK_OUT && String.isNotBlank(channel)) {
-          loanUpdate.Checkout_Channel__c = channel;
-        }
-        loanUpdates.put(loan.Id, loanUpdate);
-        itemUpdates.put(
-          item.Id,
-          new Equipment_Item__c(Id = item.Id, Status__c = t.itemTo)
-        );
-        r.message = t.verb + ' ' + loan.Name + ' (' + item.Asset_Tag__c + ').';
-        pending.add(r);
-      }
-    }
-
-    if (!loanUpdates.isEmpty()) {
-      Savepoint sp = Database.setSavepoint();
-      try {
-        update as user loanUpdates.values();
-        update as user itemUpdates.values();
-      } catch (DmlException e) {
-        Database.rollback(sp);
-        for (Result r : pending) {
-          r.errorCode = 'SAVE_FAILED';
-          r.message = e.getDmlMessage(0);
-        }
-        return results;
-      }
-      for (Result r : pending) {
-        r.success = true;
-      }
+      setError(r, code, message);
     }
     return results;
   }

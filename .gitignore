@@ -57,3 +57,8 @@ $RECYCLE.BIN/
 
 # recall-relay (Maven build output)
 target/
+
+# Code Analyzer logs and reports
+.code-analyzer/
+code-analyzer-results.*
+apex-results/

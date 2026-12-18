@@ -1,0 +1,2 @@
+# Salesforce Code Analyzer settings. CI fails on Critical (1) or High (2) violations.
+log_folder: .code-analyzer

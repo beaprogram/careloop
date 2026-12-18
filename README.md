@@ -21,24 +21,24 @@ By design, CareLoop will never place a hold automatically from a text match.
 
 ## Project status
 
-Only finished work is marked Done. Everything else is planned and may change.
+Only finished work with passing tests is marked Done. Everything else says what is missing.
 
-| Step | Work                                                             | Status  |
-| ---- | ---------------------------------------------------------------- | ------- |
-| 0a   | Salesforce DX project and Git repository                         | Done    |
-| 0b   | First scratch org                                                | Done    |
-| 1    | Data model, permission sets, synthetic seed data                 | Done    |
-| 2    | Intake screen flow and reservation service with row locking      | Done    |
-| 3    | Visualforce checkout page                                        | Done    |
-| 4    | Lightning Web Component item search and reserve                  | Done    |
-| 5    | Recall callout through the relay contract                        | Done    |
-| 6    | GitHub Actions pipeline with scratch org tests                   | Planned |
-| 7    | Recall matching, human review, safety hold, borrower tasks       | Planned |
-| 8    | Relay failure handling, retries, inbound inspection API          | Planned |
-| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Planned |
-| 10   | Bulk API 2.0 load and query tuning                               | Planned |
-| 11   | Support drills and runbook                                       | Planned |
-| 12   | Architecture diagram, screenshots, measured results, demo script | Planned |
+| Step | Work                                                             | Status                                                               |
+| ---- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 0a   | Salesforce DX project and Git repository                         | Done                                                                 |
+| 0b   | First scratch org                                                | Done                                                                 |
+| 1    | Data model, permission sets, synthetic seed data                 | Done                                                                 |
+| 2    | Intake screen flow and reservation service with row locking      | Done                                                                 |
+| 3    | Visualforce checkout page                                        | Done                                                                 |
+| 4    | Lightning Web Component item search and reserve                  | Done                                                                 |
+| 5    | Recall callout through the relay contract                        | Done                                                                 |
+| 6    | GitHub Actions pipeline with scratch org tests                   | Built and run locally; not yet run on GitHub (docs/blocked.md B-003) |
+| 7    | Recall matching, human review, safety hold, borrower tasks       | Planned                                                              |
+| 8    | Relay failure handling, retries, inbound inspection API          | Planned                                                              |
+| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Planned                                                              |
+| 10   | Bulk API 2.0 load and query tuning                               | Planned                                                              |
+| 11   | Support drills and runbook                                       | Planned                                                              |
+| 12   | Architecture diagram, screenshots, measured results, demo script | Planned                                                              |
 
 ## Planned architecture
 
@@ -63,17 +63,19 @@ All people in this project will be synthetic. CareLoop will store no diagnosis, 
 
 Every number here comes from a command that was run. The command is listed beside it. Results are from the scratch org `careloop-dev` unless stated otherwise.
 
-| Date       | Measurement                              | Result                                                                                                                           | Command                                                                                                                         |
-| ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-17 | Apex tests after checkpoint 1            | 11 run, 11 passed, 88% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
-| 2026-12-17 | Recall feed size (English JSON)          | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices                                                                  | `curl` download, then `wc -c` and `jq` counts                                                                                   |
-| 2026-12-17 | Apex tests after checkpoint 2            | 27 run, 27 passed, 86% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
-| 2026-12-17 | Bulk reservation in one Apex call        | 200 of 200 reserved with 1 SOQL query and 3 DML statements (savepoint, insert, update)                                           | `ReservationServiceTest.reserves200ItemsInOneBulkCall`                                                                          |
-| 2026-12-17 | Concurrent reservations of the same item | 10 rounds of 25 parallel requests (250 total): every round had exactly one 201, 24 409s and one Reserved loan                    | `node scripts/concurrency/reserve-race.mjs --rounds 10 --concurrency 25` (output in `docs/results/concurrency-2026-12-17.json`) |
-| 2026-12-17 | Apex tests after checkpoint 3            | 39 run, 39 passed, 88% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
-| 2026-12-17 | Apex tests after checkpoint 4            | 44 run, 44 passed, 93% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
-| 2026-12-17 | LWC Jest tests after checkpoint 4        | 16 passed in 2 suites, 98.94% line coverage, axe-core checks pass                                                                | `npx sfdx-lwc-jest -- --coverage`                                                                                               |
-| 2026-12-17 | Apex tests after checkpoint 5            | 55 run, 55 passed, 94% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
-| 2026-12-17 | recall-relay tests                       | 15 run, 15 passed (JUnit, MockMvc, real-data fixture)                                                                            | `mvn test` in `recall-relay/`                                                                                                   |
-| 2026-12-17 | Relay load of the live feed              | 34,543 records read, 8,766 medical device notices kept, 0 rejected, 1,157 ms                                                     | local run of `recall-relay` jar, log line `Feed loaded`                                                                         |
-| 2026-12-17 | Direct feed download from Apex           | Synchronous: failed at the 10,000,000 byte limit. Queueable: downloaded, but a full parse failed with `Apex heap size too large` | `experiments/run-feed-size-probe.apex`, `experiments/run-feed-parse-probe.apex` (see docs/relay-why.md)                         |
+| Date       | Measurement                                    | Result                                                                                                                           | Command                                                                                                                                  |
+| ---------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-17 | Apex tests after checkpoint 1                  | 11 run, 11 passed, 88% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                            |
+| 2026-12-17 | Recall feed size (English JSON)                | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices                                                                  | `curl` download, then `wc -c` and `jq` counts                                                                                            |
+| 2026-12-17 | Apex tests after checkpoint 2                  | 27 run, 27 passed, 86% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                            |
+| 2026-12-17 | Bulk reservation in one Apex call              | 200 of 200 reserved with 1 SOQL query and 3 DML statements (savepoint, insert, update)                                           | `ReservationServiceTest.reserves200ItemsInOneBulkCall`                                                                                   |
+| 2026-12-17 | Concurrent reservations of the same item       | 10 rounds of 25 parallel requests (250 total): every round had exactly one 201, 24 409s and one Reserved loan                    | `node scripts/concurrency/reserve-race.mjs --rounds 10 --concurrency 25` (output in `docs/results/concurrency-2026-12-17.json`)          |
+| 2026-12-17 | Apex tests after checkpoint 3                  | 39 run, 39 passed, 88% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                            |
+| 2026-12-17 | Apex tests after checkpoint 4                  | 44 run, 44 passed, 93% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                            |
+| 2026-12-17 | LWC Jest tests after checkpoint 4              | 16 passed in 2 suites, 98.94% line coverage, axe-core checks pass                                                                | `npx sfdx-lwc-jest -- --coverage`                                                                                                        |
+| 2026-12-17 | Apex tests after checkpoint 5                  | 55 run, 55 passed, 94% coverage of the test run                                                                                  | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                            |
+| 2026-12-17 | recall-relay tests                             | 15 run, 15 passed (JUnit, MockMvc, real-data fixture)                                                                            | `mvn test` in `recall-relay/`                                                                                                            |
+| 2026-12-17 | Relay load of the live feed                    | 34,543 records read, 8,766 medical device notices kept, 0 rejected, 1,157 ms                                                     | local run of `recall-relay` jar, log line `Feed loaded`                                                                                  |
+| 2026-12-17 | Direct feed download from Apex                 | Synchronous: failed at the 10,000,000 byte limit. Queueable: downloaded, but a full parse failed with `Apex heap size too large` | `experiments/run-feed-size-probe.apex`, `experiments/run-feed-parse-probe.apex` (see docs/relay-why.md)                                  |
+| 2026-12-17 | Code Analyzer (Recommended rules) on force-app | 0 Critical or High; 20 Moderate and 91 Low (was 24 Moderate before refactoring)                                                  | `sf code-analyzer run --workspace force-app --rule-selector Recommended --severity-threshold 2`                                          |
+| 2026-12-17 | CI rehearsal in a fresh scratch org            | 111 components deployed, 55 of 55 Apex tests passed, 94% org-wide coverage; create 23 s, deploy 30 s, tests 27 s                 | `sf org create scratch`, `sf project deploy start --source-dir force-app`, `sf apex run test --test-level RunLocalTests --code-coverage` |

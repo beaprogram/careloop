@@ -84,3 +84,11 @@ The relay requires an `X-Api-Key` header compared in constant time, refuses ever
 ## D-020: Experiments live outside force-app
 
 `experiments/` is a separate package directory for measurement code (`FeedSizeProbe` and a Remote Site Setting for the raw feed). It is deployed only to the scratch org on purpose, and CI deploys only `force-app`.
+
+## D-021: CI design
+
+Three jobs: static checks, relay tests and a scratch org job that depends on the static job, so a formatting or lint failure does not spend a scratch org. The scratch org job runs only on pull requests from this repository, authenticates with the JWT bearer flow through an External Client App, uses a 1-day scratch org, and deletes it in an `if: always()` step. Code Analyzer fails the build on High or Critical violations; Moderate and Low findings are reported as an artifact and tracked as a baseline.
+
+## D-022: Code Analyzer findings fixed in checkpoint 6
+
+The first Code Analyzer run found 0 High or Critical, 24 Moderate and 88 Low violations. `CheckoutService.apply` (cognitive complexity 33) and `ReservationService.reserve` (cognitive complexity 30) were split into smaller methods. The re-run caught a real issue in the refactor: the new inner classes did DML without a sharing keyword, and Apex inner classes do not inherit the outer class's sharing, so they now declare `with sharing`. An unbounded aggregate query gained a filter. Final count: 0 High or Critical, 20 Moderate, 91 Low. The remaining Moderate findings are parameter-list length and complexity in small parsing methods, accepted for now.
