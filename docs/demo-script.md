@@ -12,7 +12,7 @@ Say first: "CareLoop is a demo with a fictional lending program and synthetic pe
 
 ## 0:30 to 1:45: the safety loop
 
-- Open **Recall Review**. Say: "These notices are real Health Canada data, loaded through a small relay service, because Apex cannot download and parse the 16 MB feed itself."
+- Open **Recall Review**. Say: "These notices are real Health Canada data. A small relay service, run on my machine, turned the 16 MB feed into small pages, because Apex cannot download and parse it. The relay is not hosted yet, so the demo loads a saved copy of its output."
 - Click **Review** on the Medline Bariatric Rollator match. Read the "Why it was suggested" list: each line is a point of the score.
 - Click **Open the official notice** to show the source.
 - Paste a serial number from the seed data into **Serial numbers from the official notice** and click **Check serial numbers**.
@@ -30,4 +30,4 @@ Say first: "CareLoop is a demo with a fictional lending program and synthetic pe
 - Open **Integration Logs**, list view **Needs Attention**.
 - Point at the Recall sync rows: "The first real run retried a missing credential three times. That should never be retried, so it now stops after one attempt with category Configuration. That fix and its test are in runbook entry RB-007."
 - Point at the drill row (labelled DRILL): a deliberate flow fault, logged in the same list.
-- Close with: "Tests: Apex, Jest and relay tests run in a local CI script; the README lists every number with the command that produced it."
+- Close with: "Tests: Apex, Jest and relay tests run in GitHub Actions on every pull request, with the Apex tests in a new scratch org; the README lists every number with the command that produced it."
