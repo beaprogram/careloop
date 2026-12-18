@@ -92,3 +92,23 @@ Three jobs: static checks, relay tests and a scratch org job that depends on the
 ## D-022: Code Analyzer findings fixed in checkpoint 6
 
 The first Code Analyzer run found 0 High or Critical, 24 Moderate and 88 Low violations. `CheckoutService.apply` (cognitive complexity 33) and `ReservationService.reserve` (cognitive complexity 30) were split into smaller methods. The re-run caught a real issue in the refactor: the new inner classes did DML without a sharing keyword, and Apex inner classes do not inherit the outer class's sharing, so they now declare `with sharing`. An unbounded aggregate query gained a filter. Final count: 0 High or Critical, 20 Moderate, 91 Low. The remaining Moderate findings are parameter-list length and complexity in small parsing methods, accepted for now.
+
+## D-023: Recall matching is a scored text suggestion, never an action
+
+The feed has one general product line per notice and no separate model, serial or lot fields, so matching can only compare words. `RecallMatchService` scores each active notice against each equipment model out of 100: 40 if the manufacturer's brand word appears, up to 40 for the share of model name words that appear, and 20 if a word for the model's category appears. Text is lower cased, punctuation and a few stop words are dropped, and a plural "s" is removed. Archived notices are skipped. Pairs at or above `Loan_Policy__mdt.Match_Threshold__c` (40, an invented demo value) become `Recall_Match__c` records in "Pending Review" with a plain-language reason for every part of the score.
+
+Matching runs from the `Recall_Notice__c` trigger after insert, and after an update only if the title, product or archived flag changed. `Match_Key__c` (NID plus model Id) is a unique external ID, and an existing pair is never touched again, so re-importing a notice can never duplicate a match or reset a reviewer's decision. The threshold is deliberately low: a missed recall is worse than a match a reviewer rejects in a few seconds.
+
+## D-024: Human review rules
+
+Only a user with edit access to `Recall_Match__c` (the CareLoop Safety Reviewer permission set) can decide. Staff can read matches so they can see why an item is on hold. Confirm requires notes and a tick saying the official notice was opened and compared, and the review screen offers Confirm only when the notice has an official `https://recalls-rappels.canada.ca/` link. Reject requires notes. The match row is locked with `FOR UPDATE` and must still be "Pending Review", so two reviewers cannot both decide the same match; the second gets a clear message. Each decision records who, when and why.
+
+## D-025: What a confirmed match does
+
+In one transaction, in user mode: every item of that model that is not Retired goes to Safety Hold with a reason naming the recall and the reviewer; open reservations of those items are cancelled; and one high-priority follow-up Task is created per open loan or reservation, linked to the borrower and the loan, with the official link and a "not safety advice" line. Items on loan stay on loan until returned; a return of a held item completes the loan and keeps the item on Safety Hold (CheckoutService was changed for this). Releasing a hold is a manual staff decision and is out of scope for the demo.
+
+## D-026: Demo notices without a public relay
+
+Salesforce cannot call the relay until it has a public URL (docs/blocked.md B-001). For the demo, `RecallDemoNotices` is a static resource holding real relay output: the relay was run locally against the saved feed sample and one page was saved as is. `scripts/apex/load-demo-notices.apex` passes that page through the same `RecallImportService` path as a live sync, so matching runs exactly as it would after a real import.
+
+Code Analyzer flags the Boolean `checkedOfficialNotice` parameter (AvoidBooleanMethodParameters). It stays: it is the reviewer's explicit statement, it is checked on the server, and the name says exactly what it means.

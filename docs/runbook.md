@@ -188,3 +188,29 @@ The permission set file now had `CareLoop_Intake;` on its own line inside `<flow
 ### Prevention
 
 The pre-commit hook runs Prettier on every commit, so this fix also protects future commits.
+
+## RB-006: "Tests ran" from the CLI is higher than the number of test methods
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Apex test reporting
+
+### Symptom
+
+`sf apex run test --result-format json` reported `testsRan: 75`, but the `tests` array in the same output listed 67 test methods.
+
+### Diagnosis
+
+The JSON has a separate `setup` array with one entry per `@TestSetup` method (8 at the time). The summary's `testsRan` and `passing` count those setup methods as well.
+
+### Fix
+
+Report both numbers. The deploy-and-test script now prints the test method count, the setup method count and how many tests come from `experiments/`. Results rows written before this was noticed use the CLI's `testsRan` number; that is stated in the README.
+
+### Verify
+
+`jq '.result.tests | length, (.result.setup | length)'` on the JSON gives 67 and 8, which add up to 75.
+
+### Prevention
+
+Every new Results row gives test methods and setup methods separately.

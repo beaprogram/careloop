@@ -148,9 +148,10 @@ public with sharing class CheckoutService {
       loanUpdate.Checkout_Channel__c = channel;
     }
     work.loanUpdates.put(loan.Id, loanUpdate);
+    String itemTo = item.Status__c == 'Safety Hold' ? 'Safety Hold' : t.itemTo;
     work.itemUpdates.put(
       item.Id,
-      new Equipment_Item__c(Id = item.Id, Status__c = t.itemTo)
+      new Equipment_Item__c(Id = item.Id, Status__c = itemTo)
     );
     r.message = t.verb + ' ' + loan.Name + ' (' + item.Asset_Tag__c + ').';
     work.pending.add(r);
@@ -173,7 +174,12 @@ public with sharing class CheckoutService {
         t.loanFrom +
         '. Refresh the list.';
     }
-    if (item == null || item.Status__c != t.itemFrom) {
+    // A returned item that went on safety hold while out stays on hold (see SafetyHoldService).
+    Boolean heldReturn =
+      t === RETURN_LOAN &&
+      item != null &&
+      item.Status__c == 'Safety Hold';
+    if (item == null || (item.Status__c != t.itemFrom && !heldReturn)) {
       return 'Item for ' +
         loan.Name +
         ' is ' +

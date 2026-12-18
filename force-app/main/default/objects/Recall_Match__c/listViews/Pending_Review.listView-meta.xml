@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Pending_Review</fullName>
+    <columns>NAME</columns>
+    <columns>Recall_Notice__c</columns>
+    <columns>Equipment_Model__c</columns>
+    <columns>Match_Score__c</columns>
+    <columns>Match_Reason__c</columns>
+    <filterScope>Everything</filterScope>
+    <label>Pending Review</label>
+</ListView>

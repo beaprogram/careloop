@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Equipment_Model__c</fullName>
+    <description />
+    <label>Equipment Model</label>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <referenceTo>Equipment_Model__c</referenceTo>
+    <relationshipLabel>Recall Matches</relationshipLabel>
+    <relationshipName>Recall_Matches</relationshipName>
+    <required>true</required>
+    <type>Lookup</type>
+</CustomField>
