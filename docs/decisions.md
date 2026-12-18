@@ -56,3 +56,11 @@ The Salesforce DX template lists `eslint ^10`, but `@babel/eslint-parser`, which
 ## D-013: One checkout service for both screens
 
 `CheckoutService` holds the checkout, return and cancel rules, with row locks and status rechecks like the reservation service. The legacy Visualforce controller and the future LWC both call it, so the migration changes only the screen. A new `Checkout_Channel__c` field records which screen handed each item out, so the rollout can be watched in a report.
+
+## D-014: Item search calls Apex imperatively, not with @wire
+
+Availability changes every time someone reserves an item, so search results must not come from the Lightning Data Service cache. `searchItems` is not cacheable and is called imperatively after a 300 ms pause in typing. Only the category list, which rarely changes, uses `cacheable=true`.
+
+## D-015: Keyboard and screen reader support in the item search
+
+Rows use native `<button>` elements with an `aria-label` that names the asset tag and model, so every action works with Tab and Enter. Opening the reserve panel moves focus to its heading, Escape closes it and focus returns to the row button that opened it. Result counts, successes and errors are announced in a polite live region, and errors also use `role="alert"`. Jest runs axe-core rules with `@sa11y/jest`. jsdom has no canvas, so colour contrast is not checked in Jest.

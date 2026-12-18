@@ -5,6 +5,10 @@
         <visible>true</visible>
     </applicationVisibilities>
     <classAccesses>
+        <apexClass>ItemSearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>LoanCheckoutController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -132,6 +136,10 @@
         <apexPage>LoanCheckout</apexPage>
         <enabled>true</enabled>
     </pageAccesses>
+    <tabSettings>
+        <tab>Item_Search</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
     <tabSettings>
         <tab>Equipment_Item__c</tab>
         <visibility>Visible</visibility>
