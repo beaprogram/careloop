@@ -52,3 +52,7 @@ Apex tests run in one transaction and cannot send parallel requests. `scripts/co
 ## D-012: eslint 9 instead of the template's eslint 10
 
 The Salesforce DX template lists `eslint ^10`, but `@babel/eslint-parser`, which the LWC eslint plugin needs, only supports eslint up to 9 (see RB-003). eslint is pinned to `^9.39.0` so `npm install` resolves without `--force`.
+
+## D-013: One checkout service for both screens
+
+`CheckoutService` holds the checkout, return and cancel rules, with row locks and status rechecks like the reservation service. The legacy Visualforce controller and the future LWC both call it, so the migration changes only the screen. A new `Checkout_Channel__c` field records which screen handed each item out, so the rollout can be watched in a report.

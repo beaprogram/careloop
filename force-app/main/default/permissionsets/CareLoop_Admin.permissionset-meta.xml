@@ -5,6 +5,10 @@
         <visible>true</visible>
     </applicationVisibilities>
     <classAccesses>
+        <apexClass>LoanCheckoutController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>ReservationInvocable</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -46,6 +50,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Loan__c.Checked_Out_On__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Loan__c.Checkout_Channel__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
@@ -119,6 +128,10 @@
         <object>Loan__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
+    <pageAccesses>
+        <apexPage>LoanCheckout</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
     <tabSettings>
         <tab>Equipment_Item__c</tab>
         <visibility>Visible</visibility>
@@ -129,6 +142,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Loan__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>LoanCheckout</tab>
         <visibility>Visible</visibility>
     </tabSettings>
 </PermissionSet>
