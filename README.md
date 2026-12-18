@@ -28,7 +28,7 @@ Only finished work is marked Done. Everything else is planned and may change.
 | 0a   | Salesforce DX project and Git repository                         | Done    |
 | 0b   | First scratch org                                                | Done    |
 | 1    | Data model, permission sets, synthetic seed data                 | Done    |
-| 2    | Intake screen flow and reservation service with row locking      | Planned |
+| 2    | Intake screen flow and reservation service with row locking      | Done    |
 | 3    | Visualforce checkout page                                        | Planned |
 | 4    | Lightning Web Component item search and reserve                  | Planned |
 | 5    | Recall callout through the relay contract                        | Planned |
@@ -63,7 +63,10 @@ All people in this project will be synthetic. CareLoop will store no diagnosis, 
 
 Every number here comes from a command that was run. The command is listed beside it. Results are from the scratch org `careloop-dev` unless stated otherwise.
 
-| Date       | Measurement                     | Result                                                          | Command                                                       |
-| ---------- | ------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
-| 2026-12-17 | Apex tests after checkpoint 1   | 11 run, 11 passed, 88% coverage of the test run                 | `sf apex run test --test-level RunLocalTests --code-coverage` |
-| 2026-12-17 | Recall feed size (English JSON) | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices | `curl` download, then `wc -c` and `jq` counts                 |
+| Date       | Measurement                              | Result                                                                                                        | Command                                                                                                                         |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-17 | Apex tests after checkpoint 1            | 11 run, 11 passed, 88% coverage of the test run                                                               | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
+| 2026-12-17 | Recall feed size (English JSON)          | 15,985,120 bytes, 34,543 notices, 8,766 of them medical devices                                               | `curl` download, then `wc -c` and `jq` counts                                                                                   |
+| 2026-12-17 | Apex tests after checkpoint 2            | 27 run, 27 passed, 86% coverage of the test run                                                               | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
+| 2026-12-17 | Bulk reservation in one Apex call        | 200 of 200 reserved with 1 SOQL query and 3 DML statements (savepoint, insert, update)                        | `ReservationServiceTest.reserves200ItemsInOneBulkCall`                                                                          |
+| 2026-12-17 | Concurrent reservations of the same item | 10 rounds of 25 parallel requests (250 total): every round had exactly one 201, 24 409s and one Reserved loan | `node scripts/concurrency/reserve-race.mjs --rounds 10 --concurrency 25` (output in `docs/results/concurrency-2026-12-17.json`) |
