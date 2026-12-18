@@ -6,6 +6,14 @@
 public with sharing class RecallRelayClient {
   public static final String BASE = 'callout:Recall_Relay';
   public static final Integer TIMEOUT_MS = 20000;
+  private static final List<String> CONFIG_HINTS = new List<String>{
+    'does not exist',
+    'named credential',
+    'external credential',
+    'unknownhost',
+    'unknown host',
+    'unauthorized endpoint'
+  };
   public static final String CORRELATION_HEADER = 'X-Correlation-Id';
 
   public class NoticeDto {
@@ -58,11 +66,8 @@ public with sharing class RecallRelayClient {
       res = new Http().send(req);
     } catch (CalloutException e) {
       String msg = e.getMessage() == null ? '' : e.getMessage();
-      Boolean timedOut =
-        msg.containsIgnoreCase('timed out') ||
-        msg.containsIgnoreCase('timeout');
       throw error(
-        timedOut ? 'Timeout' : 'Server Error',
+        calloutCategory(msg),
         null,
         null,
         'Relay call failed: ' + msg
@@ -141,5 +146,23 @@ public with sharing class RecallRelayClient {
     e.httpStatus = status;
     e.retryAfterSeconds = retryAfter;
     return e;
+  }
+
+  /**
+   * A missing credential or an unknown host will not fix itself, so it is a Configuration error
+   * (not retried). A timeout is retried. Anything else is treated as a temporary server problem.
+   */
+  @TestVisible
+  static String calloutCategory(String message) {
+    String msg = message == null ? '' : message.toLowerCase();
+    if (msg.contains('timed out') || msg.contains('timeout')) {
+      return 'Timeout';
+    }
+    for (String clue : CONFIG_HINTS) {
+      if (msg.contains(clue)) {
+        return 'Configuration';
+      }
+    }
+    return 'Server Error';
   }
 }

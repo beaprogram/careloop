@@ -1,6 +1,6 @@
 /**
  * HttpCalloutMock for recall-relay. Returns a queue of responses in order, so tests can script
- * "500, then 429, then 200". Each step is one of: ok (the real captured page), page:<json>,
+ * "500, then 429, then 200". Each step is one of: ok (the real captured page), page:<json>, nocredential,
  * 429, 500, 401, badjson, timeout. Records every request it received.
  */
 @IsTest
@@ -67,6 +67,10 @@ public class RecallRelayMock implements HttpCalloutMock {
     res.setHeader('Content-Type', 'application/json');
     if (step == 'timeout') {
       throw new CalloutException('Read timed out');
+    } else if (step == 'nocredential') {
+      throw new CalloutException(
+        'Field Recall_Relay_Auth.ApiKey does not exist. Check spelling.'
+      );
     } else if (step == 'ok') {
       res.setStatusCode(200);
       res.setBody(samplePage());

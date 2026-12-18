@@ -112,3 +112,19 @@ In one transaction, in user mode: every item of that model that is not Retired g
 Salesforce cannot call the relay until it has a public URL (docs/blocked.md B-001). For the demo, `RecallDemoNotices` is a static resource holding real relay output: the relay was run locally against the saved feed sample and one page was saved as is. `scripts/apex/load-demo-notices.apex` passes that page through the same `RecallImportService` path as a live sync, so matching runs exactly as it would after a real import.
 
 Code Analyzer flags the Boolean `checkedOfficialNotice` parameter (AvoidBooleanMethodParameters). It stays: it is the reviewer's explicit statement, it is checked on the server, and the name says exactly what it means.
+
+## D-027: Recall sync job, retries and "Needs Attention"
+
+`RecallSyncJob` is a Queueable with callouts that fetches one relay page per job and chains the next page, up to 40 pages per run. One `Integration_Log__c` row per run carries the correlation ID, cursor, attempt count, records processed, error category, HTTP status and next attempt time. Timeout, Rate Limited and Server Error are retried with `AsyncOptions.MinimumQueueableDelayInMinutes`: the relay's Retry-After rounded up to whole minutes when present, otherwise 1, 2, 4 minutes, always between 1 and 10 (the platform maximum). After `Loan_Policy__mdt.Max_Callout_Attempts__c` attempts (3) the log becomes "Needs Attention" and nothing more is queued. Configuration, Client Error and Parse Error go straight to "Needs Attention" because waiting will not fix them. A Transaction Finalizer marks the log "Needs Attention" if the job dies with an unhandled exception, so a log can never be stuck in "Queued". Only one run is active at a time, and a late duplicate job for a finished run does nothing. A retried page is harmless because notices are upserted on NID (D-019).
+
+Apex tests cannot chain one Queueable from another, so inside a running test job the next job's delay is recorded in a test-visible list instead of being enqueued. Each attempt is tested as its own job run. The real chain was run in careloop-dev (README Results).
+
+## D-028: Inbound inspection API
+
+`POST /services/apexrest/careloop/v1/inspections` takes one message per request. Repeated messages: `Inspection__c.Message_Id__c` is a unique external ID; a known ID returns 200 "duplicate" with the original record and changes nothing, even if the content differs. Out-of-order messages: every inspection is stored for history, but it only updates the item when its `Inspected_At__c` is newer than the item's `Last_Inspection_At__c`; a late, older message returns 201 "stored_not_applied". Concurrent copies: the item row is locked with `FOR UPDATE` before the duplicate check, and a `DUPLICATE_VALUE` from the unique index is also treated as a duplicate.
+
+Least privilege: the sender's user creates the inspection in user mode with the CareLoop Integration permission set (read items, create inspections, API enabled, no app or tabs). The service then writes `Applied__c` and the item's three last-inspection fields in system mode. The integration user has no edit access to items at all, so it cannot change an item's status through the standard API either. Inspection results do not change item status in this checkpoint; acting on a failed inspection is a flow in checkpoint 9.
+
+## D-029: Callout errors that need a person are not retried
+
+The first live run in careloop-dev showed that a missing External Credential parameter surfaces as a `CalloutException` ("Field Recall_Relay_Auth.ApiKey does not exist"), which the client classed as a Server Error and retried three times. Messages about a missing credential, a Named or External Credential, an unknown host or an unauthorized endpoint are now classed as Configuration and go straight to "Needs Attention". See docs/runbook.md RB-007.

@@ -15,6 +15,6 @@
   >Equipment_Item__c</tabs><tabs>Equipment_Model__c</tabs><tabs
   >Loan__c</tabs><tabs>LoanCheckout</tabs><tabs>Recall_Notice__c</tabs><tabs
   >Recall_Review</tabs><tabs>Recall_Match__c</tabs><tabs
-  >Integration_Log__c</tabs>
+  >Inspection__c</tabs><tabs>Integration_Log__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

@@ -70,6 +70,10 @@ public class TestDataFactory {
     return createUser('staff', new List<String>{ 'CareLoop_Staff' });
   }
 
+  public static User integrationUser() {
+    return createUser('integ', new List<String>{ 'CareLoop_Integration' });
+  }
+
   public static User reviewerUser() {
     return createUser(
       'review',

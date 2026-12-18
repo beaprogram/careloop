@@ -77,4 +77,36 @@ private class RecallRelayClientTest {
       expectError('page:{"hasMore":false}').errorCategory
     );
   }
+
+  @IsTest
+  static void calloutFailuresAreClassified() {
+    // Real message seen in careloop-dev before the API key was entered (docs/runbook.md RB-007).
+    Assert.areEqual(
+      'Configuration',
+      RecallRelayClient.calloutCategory(
+        'Field Recall_Relay_Auth.ApiKey does not exist. Check spelling.'
+      )
+    );
+    Assert.areEqual(
+      'Configuration',
+      RecallRelayClient.calloutCategory(
+        'java.net.UnknownHostException: recall-relay.invalid'
+      )
+    );
+    Assert.areEqual(
+      'Timeout',
+      RecallRelayClient.calloutCategory('Read timed out')
+    );
+    Assert.areEqual(
+      'Server Error',
+      RecallRelayClient.calloutCategory('Connection reset')
+    );
+    Assert.areEqual('Server Error', RecallRelayClient.calloutCategory(null));
+  }
+
+  @IsTest
+  static void missingCredentialIsAConfigurationError() {
+    RecallRelayClient.RelayException e = expectError('nocredential');
+    Assert.areEqual('Configuration', e.errorCategory);
+  }
 }
