@@ -33,4 +33,6 @@ These steps create credentials, so they are done by the project owner, not by au
 
 The scratch org itself is logged in through the CLI's built-in app (`SF_SCRATCH_SIGNUP_CONNECTED_APP: PlatformCLI` in the workflow), because a scratch org signup cannot install an External Client App (error C-1016, docs/decisions.md D-036).
 
+The login and scratch org steps write the CLI's output to a file (`--json`) and print only an error, because the human output names the Dev Hub org ID and its My Domain URL. GitHub masks the three secrets in the log either way.
+
 The username and password OAuth flow is never used.

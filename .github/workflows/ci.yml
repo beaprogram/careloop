@@ -87,18 +87,31 @@ jobs:
           SF_DEVHUB_CLIENT_ID: ${{ secrets.SF_DEVHUB_CLIENT_ID }}
           SF_DEVHUB_USERNAME: ${{ secrets.SF_DEVHUB_USERNAME }}
           SF_DEVHUB_JWT_KEY: ${{ secrets.SF_DEVHUB_JWT_KEY }}
+        # The CLI's human output names the Dev Hub org ID, so it goes to a file. Only the
+        # error is printed on failure.
         run: |
           umask 077
+          trap 'rm -f "$RUNNER_TEMP/devhub.key" "$RUNNER_TEMP/login.json"' EXIT
           printf '%s\n' "$SF_DEVHUB_JWT_KEY" > "$RUNNER_TEMP/devhub.key"
-          sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub
-          rm -f "$RUNNER_TEMP/devhub.key"
+          if ! sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub --json > "$RUNNER_TEMP/login.json"; then
+            jq -r '"Dev Hub login failed: \(.name): \(.message)"' "$RUNNER_TEMP/login.json"
+            exit 1
+          fi
+          echo "Logged in to the Dev Hub."
       - name: Create scratch org (expires in 1 day even if deletion fails)
         env:
           # With a JWT Dev Hub login the CLI asks the signup to install the Dev Hub's own
           # client app in the new org, which fails for an External Client App (C-1016).
           # Use the CLI's built-in app for the scratch org instead (docs/decisions.md D-036).
           SF_SCRATCH_SIGNUP_CONNECTED_APP: PlatformCLI
-        run: sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15
+        # --json keeps the Dev Hub's My Domain URL (in the signup request link) out of the log.
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/create.json"' EXIT
+          if ! sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15 --json > "$RUNNER_TEMP/create.json"; then
+            jq -r '"Scratch org creation failed: \(.name): \(.message)"' "$RUNNER_TEMP/create.json"
+            exit 1
+          fi
+          echo "Scratch org created: $SCRATCH_ALIAS"
       - name: Deploy force-app
         run: sf project deploy start --source-dir force-app --wait 30
       - name: Run Apex tests
