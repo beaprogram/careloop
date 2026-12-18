@@ -423,4 +423,76 @@ The test now keeps the due date it sent to the flow and compares against that va
 
 ### Prevention
 
-In a test, read `Date.today()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
+In a test, read `Date.today()` or `Datetime.date()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
+
+### Second occurrence (2026-12-18, found by CI)
+
+The third GitHub Actions run failed `InspectionServiceTest.newInspectionIsStoredAndApplied` the same way ("Expected: 2026-12-17, Actual: 2026-12-18"). `InspectionService` stores `inspectedAt.date()` in the calling user's time zone (the integration test user, Halifax), while the test computed `at.date()` as the user running the tests (Los Angeles). The inspection time is two hours before now, so the window for this test is 06:00 to 10:00 UTC, which the earlier run at 04:31 missed. The original test failed again in careloop-dev at 06:23 UTC (7 passed, 1 failed). The test now computes the expected date inside the same `System.runAs` block. Full run at 06:23 UTC: 127 of 127 passed. A search of every test class found no other `.date()` comparison across user contexts.
+
+## RB-014: A test passes in careloop-dev but fails in a fresh CI scratch org
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-18
+**Area:** Apex tests, CI
+
+### Symptom
+
+The first GitHub Actions run with a working scratch org had 1 failure out of 124: `SupportDrillsTest.rb011SerialLookupIsOneBoundedQuery`, `System.QueryException: No such column 'Serial_Number__c' on entity 'Equipment_Item__c'`. The same test passed in careloop-dev.
+
+### Diagnosis
+
+`EquipmentItemSelector.bySerialNumbers` queries in user mode. The test called it as the user running the tests. In careloop-dev that user has the CareLoop permission sets, so the field was visible. In a new scratch org the admin has none, and in user mode a field you cannot read reports as "No such column".
+
+### Fix
+
+The test now calls the selector inside `System.runAs(TestDataFactory.reviewerUser())`, the user who runs serial checks in the app. Nothing about the assertion changed: still exactly one query and three items found.
+
+### Verify
+
+`sf apex run test --class-names SupportDrillsTest` in careloop-dev: 6 of 6 passed. The next GitHub Actions run is the check in a fresh org.
+
+### Prevention
+
+A test that reaches user-mode code must run it as a test user from `TestDataFactory`, never as the user running the tests. CI in a fresh scratch org catches this; careloop-dev cannot, because its admin has every CareLoop permission set.
+
+## RB-015: CI marks the Apex job as passed when the test run never finished
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-18
+**Area:** GitHub Actions, Salesforce CLI
+
+### Symptom
+
+Run 5 on pull request #1 showed all three jobs green. The "Run Apex tests" step took exactly 30 minutes and printed only `Run "sf apex get test -i <id> ..." to retrieve test results`. The `apex-results` artifact held only `test-run-id.txt`.
+
+### Timeline (UTC)
+
+- 06:34:46: `sf apex run test --wait 30` started in the CI scratch org.
+- 07:04:50: the wait ran out; the CLI exited 0 and the step passed.
+- 07:04:55: the workflow deleted the scratch org, so the results were lost.
+
+Run 3 stalled the same way earlier the same day. There the run did finish after 24 minutes, with one test failing as "Your request exceeded the time limit for processing" and a run time of 0 ms: the platform never ran it. Runs 2 and 4 finished their tests in about a minute.
+
+### Diagnosis
+
+`sf apex run test` treats a wait timeout as a normal exit, not a failure. The workflow trusted the exit code. Why a run stalls in a new scratch org is not known yet; the same tests have never stalled in careloop-dev.
+
+### Fix
+
+First version (not run on GitHub): the step checked for a finished result file with `summary.outcome` equal to `Passed`, and listed the classes still queued when there was none.
+
+Current version: `scripts/ci/run-apex-tests.sh` (docs/ci.md). It no longer relies on `--wait`. It polls the test queue, and on a finished run it checks the result against the source: every `@IsTest` and `@TestSetup` method in `force-app` must appear, every test method must pass and nothing else may run. A run whose queue has not finished after 15 minutes is a stall: the script records the queue status, the classes not completed and the elapsed time before the scratch org is deleted, aborts the run and starts it once more. A failed test is never retried, and a second stall fails the step (docs/decisions.md D-037).
+
+Checked locally before pushing:
+
+- Result checker: the run 4 result passes (112 test methods and 12 setup methods expected, all ran). The run 3 result fails (2 failed tests, 2 expected tests that never ran). Edited copies of the run 4 result with one test missing, one setup missing, one test listed twice or one test failed all fail.
+- Script with a stand-in `sf`: pass (exit 0), failed test (exit 1, no retry), one stall then a pass (exit 0, retry shown), two stalls (exit 1), run not started (exit 1).
+- Script against careloop-dev: with a 0-minute stall limit it wrote both stall reports, aborted both runs (queue items set to Aborted) and failed. With the default limit it passed: 115 test methods and 12 setup methods (careloop-dev also has the `experiments` test class), matching the CLI's 127 tests ran.
+
+Run 6 on GitHub (2026-12-18, 15:07 UTC): all three jobs passed, the queue finished after 4 minutes 1 second with no stall and no retry, and the checker found all 112 test methods and 12 setup methods. But it reported 0% org-wide coverage, where run 4 reported 95%. Cause: the script started the run without `--code-coverage`, and the CLI then asks the org to skip coverage (`skipCodeCoverage: !flags['code-coverage']` in `@salesforce/plugin-apex`). careloop-dev still showed 93% because it keeps coverage from earlier runs. Fix: pass `--code-coverage` when starting the run, and the checker now also fails when coverage is missing or below 75%. The new checker fails the run 6 result.
+
+Found while checking that fix: careloop-dev refused `RunLocalTests` with `UNKNOWN_EXCEPTION` while a single class still started. It had queued 494 test classes in 24 hours, and the platform allows the greater of 500 or 10 (20 in newer docs for Developer Edition and sandboxes) times the number of test classes per 24 hours. A CI scratch org starts at zero and queues 21 per attempt, so this does not affect CI.
+
+### Prevention
+
+Never trust only the exit code of a command that can stop waiting. Check its output for a finished result.

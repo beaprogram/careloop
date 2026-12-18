@@ -56,14 +56,18 @@ private class InspectionServiceTest {
   static void newInspectionIsStoredAndApplied() {
     Datetime at = Datetime.now().addHours(-2);
     InspectionService.Outcome o;
+    // The service stores the inspection date in the calling user's time zone, so the
+    // expected date is read in that same user context (docs/runbook.md RB-013).
+    Date expectedDay;
     System.runAs(TestDataFactory.integrationUser()) {
+      expectedDay = at.date();
       o = send(msg('m-1', 'INS-TEST-1', at, 'Pass'));
     }
     Assert.isTrue(o.success, o.message);
     Assert.areEqual(InspectionService.APPLIED, o.status);
     Equipment_Item__c i = item('INS-TEST-1');
     Assert.areEqual(at, i.Last_Inspection_At__c);
-    Assert.areEqual(at.date(), i.Last_Inspected_On__c);
+    Assert.areEqual(expectedDay, i.Last_Inspected_On__c);
     Assert.areEqual('Pass', i.Last_Inspection_Result__c);
     Assert.areEqual(
       'Available',

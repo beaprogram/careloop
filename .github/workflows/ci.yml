@@ -72,7 +72,7 @@ jobs:
     # Pull requests from forks get no secrets, so they skip this job.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SCRATCH_ALIAS: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -87,17 +87,39 @@ jobs:
           SF_DEVHUB_CLIENT_ID: ${{ secrets.SF_DEVHUB_CLIENT_ID }}
           SF_DEVHUB_USERNAME: ${{ secrets.SF_DEVHUB_USERNAME }}
           SF_DEVHUB_JWT_KEY: ${{ secrets.SF_DEVHUB_JWT_KEY }}
+        # The CLI's human output names the Dev Hub org ID, so it goes to a file. Only the
+        # error is printed on failure.
         run: |
           umask 077
+          trap 'rm -f "$RUNNER_TEMP/devhub.key" "$RUNNER_TEMP/login.json"' EXIT
           printf '%s\n' "$SF_DEVHUB_JWT_KEY" > "$RUNNER_TEMP/devhub.key"
-          sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub
-          rm -f "$RUNNER_TEMP/devhub.key"
+          if ! sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub --json > "$RUNNER_TEMP/login.json"; then
+            jq -r '"Dev Hub login failed: \(.name): \(.message)"' "$RUNNER_TEMP/login.json"
+            exit 1
+          fi
+          echo "Logged in to the Dev Hub."
       - name: Create scratch org (expires in 1 day even if deletion fails)
-        run: sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15
+        env:
+          # With a JWT Dev Hub login the CLI asks the signup to install the Dev Hub's own
+          # client app in the new org, which fails for an External Client App (C-1016).
+          # Use the CLI's built-in app for the scratch org instead (docs/decisions.md D-036).
+          SF_SCRATCH_SIGNUP_CONNECTED_APP: PlatformCLI
+        # --json keeps the Dev Hub's My Domain URL (in the signup request link) out of the log.
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/create.json"' EXIT
+          if ! sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15 --json > "$RUNNER_TEMP/create.json"; then
+            jq -r '"Scratch org creation failed: \(.name): \(.message)"' "$RUNNER_TEMP/create.json"
+            exit 1
+          fi
+          echo "Scratch org created: $SCRATCH_ALIAS"
       - name: Deploy force-app
         run: sf project deploy start --source-dir force-app --wait 30
-      - name: Run Apex tests
-        run: sf apex run test --test-level RunLocalTests --code-coverage --result-format human --output-dir apex-results --wait 30
+      - name: Run Apex tests (one retry only if the run stalls)
+        # The script polls the test queue, records a stall report before the org is deleted,
+        # retries once only for a stall (never for a failed test) and passes only when every
+        # test method in force-app ran and passed (docs/runbook.md RB-015, RB-016).
+        timeout-minutes: 40
+        run: scripts/ci/run-apex-tests.sh "$SCRATCH_ALIAS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

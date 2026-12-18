@@ -162,11 +162,18 @@ private class SupportDrillsTest {
     ]) {
       serials.add(i.Serial_Number__c);
     }
-    Integer before = Limits.getQueries();
-    List<Equipment_Item__c> found = EquipmentItemSelector.bySerialNumbers(
-      serials
-    );
-    Assert.areEqual(1, Limits.getQueries() - before);
+    // The lookup runs in user mode, so it runs as the reviewer who uses it in the app,
+    // not as whoever runs the tests (a fresh CI org's admin has no CareLoop access).
+    User reviewer = TestDataFactory.reviewerUser();
+    Integer before;
+    Integer after;
+    List<Equipment_Item__c> found;
+    System.runAs(reviewer) {
+      before = Limits.getQueries();
+      found = EquipmentItemSelector.bySerialNumbers(serials);
+      after = Limits.getQueries();
+    }
+    Assert.areEqual(1, after - before);
     Assert.areEqual(3, found.size());
   }
 }
