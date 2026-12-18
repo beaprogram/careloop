@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StaticResource xmlns="http://soap.sforce.com/2006/04/metadata">
+    <cacheControl>Private</cacheControl>
+    <contentType>application/json</contentType>
+    <description>Real recall-relay response page (5 notices) captured on 2026-12-17 from the Government of Canada recalls feed. Contains information licensed under the Open Government Licence - Canada. Used by Apex tests only.</description>
+</StaticResource>

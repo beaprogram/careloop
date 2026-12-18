@@ -1,0 +1,62 @@
+{
+  "items": [
+    {
+      "nid": "82695",
+      "title": "XCEL™ Bladeless Trocar",
+      "product": "XCEL™ Bladeless Trocar",
+      "issue": "Performance",
+      "category": "Gastroenterology and urology",
+      "recallClass": "Type II",
+      "url": "https://recalls-rappels.canada.ca/en/alert-recall/xceltm-bladeless-trocar",
+      "lastUpdated": "2026-10-01",
+      "archived": false
+    },
+    {
+      "nid": "82710",
+      "title": "Direxion and Direxion HI-FLO Microcatheters",
+      "product": "Direxion and Direxion HI-FLO Microcatheters",
+      "issue": "Performance",
+      "category": "General hospital and personal use",
+      "recallClass": "Type II",
+      "url": "https://recalls-rappels.canada.ca/en/alert-recall/direxion-and-direxion-hi-flo-microcatheters",
+      "lastUpdated": "2026-10-01",
+      "archived": false
+    },
+    {
+      "nid": "82711",
+      "title": "CareIntellect Perinatal",
+      "product": "CareIntellect Perinatal",
+      "issue": "Performance",
+      "category": "General hospital and personal use",
+      "recallClass": "Type II",
+      "url": "https://recalls-rappels.canada.ca/en/alert-recall/careintellect-perinatal",
+      "lastUpdated": "2026-10-01",
+      "archived": false
+    },
+    {
+      "nid": "82712",
+      "title": "Medline Convenience Kits Containing Cannula Components with Female Luer Lock Connectors",
+      "product": "Medline Convenience Kits Containing Cannula Components with Female Luer Lock Connectors",
+      "issue": "Performance",
+      "category": "General hospital and personal use",
+      "recallClass": "Type II",
+      "url": "https://recalls-rappels.canada.ca/en/alert-recall/medline-convenience-kits-containing-cannula-components-female-luer-lock-connectors",
+      "lastUpdated": "2026-10-01",
+      "archived": false
+    },
+    {
+      "nid": "82713",
+      "title": "Ethicon Nylon Suture",
+      "product": "Ethicon Nylon Suture",
+      "issue": "Performance",
+      "category": "General and plastic surgery",
+      "recallClass": "Type II",
+      "url": "https://recalls-rappels.canada.ca/en/alert-recall/ethicon-nylon-suture",
+      "lastUpdated": "2026-10-01",
+      "archived": false
+    }
+  ],
+  "nextCursor": "MjAyNi0xMC0wMXw4MjcxMw",
+  "hasMore": true,
+  "feedLoadedAt": "2026-12-18T02:21:55.188297Z"
+}
