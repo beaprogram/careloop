@@ -1,0 +1,129 @@
+<apex:page
+  controller="LoanCheckoutController"
+  lightningStylesheets="true"
+  title="CareLoop Checkout (Visualforce)"
+  docType="html-5.0"
+>
+  <apex:form id="checkoutForm">
+    <apex:pageBlock title="Checkout (legacy Visualforce page)">
+      <p>Demo only. Fictional program and synthetic data.</p>
+      <apex:pageMessages id="messages" />
+      <apex:pageBlockSection columns="1">
+        <apex:pageBlockSectionItem>
+          <apex:outputLabel
+            for="searchTerm"
+            value="Search by asset tag or borrower name"
+          />
+          <apex:outputPanel>
+            <apex:inputText
+              id="searchTerm"
+              value="{!searchTerm}"
+              html-placeholder="CL-0001 or a name"
+            />
+            <apex:commandButton
+              value="Search"
+              action="{!search}"
+              reRender="checkoutForm"
+            />
+          </apex:outputPanel>
+        </apex:pageBlockSectionItem>
+      </apex:pageBlockSection>
+
+      <apex:pageBlockSection
+        title="Reserved: ready to check out"
+        columns="1"
+        collapsible="false"
+      >
+        <apex:outputText
+          value="No reserved loans match."
+          rendered="{!reservedLoans.size == 0}"
+        />
+        <apex:pageBlockTable
+          value="{!reservedLoans}"
+          var="l"
+          rendered="{!reservedLoans.size > 0}"
+        >
+          <apex:column headerValue="Loan" value="{!l.Name}" />
+          <apex:column
+            headerValue="Asset tag"
+            value="{!l.Equipment_Item__r.Asset_Tag__c}"
+          />
+          <apex:column
+            headerValue="Model"
+            value="{!l.Equipment_Item__r.Equipment_Model__r.Name}"
+          />
+          <apex:column headerValue="Borrower" value="{!l.Borrower__r.Name}" />
+          <apex:column headerValue="Due date" value="{!l.Due_Date__c}" />
+          <apex:column headerValue="Actions">
+            <apex:commandButton
+              value="Check out"
+              action="{!checkOut}"
+              reRender="checkoutForm"
+            >
+              <apex:param
+                name="checkoutLoanId"
+                value="{!l.Id}"
+                assignTo="{!selectedLoanId}"
+              />
+            </apex:commandButton>
+            <apex:commandButton
+              value="Cancel reservation"
+              action="{!cancelReservation}"
+              reRender="checkoutForm"
+            >
+              <apex:param
+                name="cancelLoanId"
+                value="{!l.Id}"
+                assignTo="{!selectedLoanId}"
+              />
+            </apex:commandButton>
+          </apex:column>
+        </apex:pageBlockTable>
+      </apex:pageBlockSection>
+
+      <apex:pageBlockSection
+        title="On loan: take back"
+        columns="1"
+        collapsible="false"
+      >
+        <apex:outputText
+          value="No active loans match."
+          rendered="{!activeLoans.size == 0}"
+        />
+        <apex:pageBlockTable
+          value="{!activeLoans}"
+          var="l"
+          rendered="{!activeLoans.size > 0}"
+        >
+          <apex:column headerValue="Loan" value="{!l.Name}" />
+          <apex:column
+            headerValue="Asset tag"
+            value="{!l.Equipment_Item__r.Asset_Tag__c}"
+          />
+          <apex:column headerValue="Borrower" value="{!l.Borrower__r.Name}" />
+          <apex:column headerValue="Due date" value="{!l.Due_Date__c}" />
+          <apex:column headerValue="Overdue">
+            <apex:outputText
+              value="Overdue"
+              rendered="{!l.Is_Overdue__c}"
+              style="font-weight: bold"
+            />
+          </apex:column>
+          <apex:column headerValue="Actions">
+            <apex:commandButton
+              value="Return"
+              action="{!returnLoan}"
+              reRender="checkoutForm"
+            >
+              <apex:param
+                name="returnLoanId"
+                value="{!l.Id}"
+                assignTo="{!selectedLoanId}"
+              />
+            </apex:commandButton>
+          </apex:column>
+        </apex:pageBlockTable>
+      </apex:pageBlockSection>
+    </apex:pageBlock>
+  </apex:form>
+</apex:page>
