@@ -54,6 +54,12 @@
           />
           <apex:column headerValue="Borrower" value="{!l.Borrower__r.Name}" />
           <apex:column headerValue="Due date" value="{!l.Due_Date__c}" />
+          <apex:column headerValue="Agreement">
+            <apex:outputLink value="/apex/LoanAgreementPdf" target="_blank">
+              Agreement (PDF)
+              <apex:param name="id" value="{!l.Id}" />
+            </apex:outputLink>
+          </apex:column>
           <apex:column headerValue="Actions">
             <apex:commandButton
               value="Check out"
@@ -108,6 +114,12 @@
               rendered="{!l.Is_Overdue__c}"
               style="font-weight: bold"
             />
+          </apex:column>
+          <apex:column headerValue="Agreement">
+            <apex:outputLink value="/apex/LoanAgreementPdf" target="_blank">
+              Agreement (PDF)
+              <apex:param name="id" value="{!l.Id}" />
+            </apex:outputLink>
           </apex:column>
           <apex:column headerValue="Actions">
             <apex:commandButton

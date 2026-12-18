@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+<apiVersion>68.0</apiVersion>
+<decisions><name>What_To_Do</name><label>What To Do?</label><locationX
+    >176</locationX><locationY>374</locationY><defaultConnectorLabel
+    >Nothing to do</defaultConnectorLabel><rules><name
+      >Passed_From_Inspection</name><conditionLogic
+      >and</conditionLogic><conditions><leftValueReference
+        >$Record.Result__c</leftValueReference><operator
+        >EqualTo</operator><rightValue><stringValue
+          >Pass</stringValue></rightValue></conditions><conditions
+      ><leftValueReference>Get_Item.Status__c</leftValueReference><operator
+        >EqualTo</operator><rightValue><stringValue
+          >Inspection</stringValue></rightValue></conditions><connector
+      ><targetReference>Mark_Available</targetReference></connector><label
+      >Passed while waiting for inspection</label></rules><rules><name
+      >Did_Not_Pass</name><conditionLogic>and</conditionLogic><conditions
+      ><leftValueReference>$Record.Result__c</leftValueReference><operator
+        >NotEqualTo</operator><rightValue><stringValue
+          >Pass</stringValue></rightValue></conditions><connector
+      ><targetReference>Item_Available</targetReference></connector><label
+      >Did not pass</label></rules></decisions>
+<decisions><name>Item_Available</name><label>Item Available?</label><locationX
+    >176</locationX><locationY>494</locationY><defaultConnector><targetReference
+      >Create_Followup</targetReference></defaultConnector><defaultConnectorLabel
+    >Keep status</defaultConnectorLabel><rules><name
+      >Available</name><conditionLogic>and</conditionLogic><conditions
+      ><leftValueReference>Get_Item.Status__c</leftValueReference><operator
+        >EqualTo</operator><rightValue><stringValue
+          >Available</stringValue></rightValue></conditions><connector
+      ><targetReference>Hold_For_Inspection</targetReference></connector><label
+      >Available</label></rules></decisions>
+<description
+  >When an inspection is applied to an item: a Pass returns an item waiting in Inspection to Available; a Fail or Needs Repair takes an Available item out of circulation (Inspection) and creates a high-priority task for the item owner. Items on loan or on Safety Hold keep their status. Faults write a Needs Attention Integration Log.</description>
+<environments>Default</environments>
+<formulas><name>fx_Subject</name><dataType>String</dataType><expression
+    >'Inspection ' &amp; TEXT({!$Record.Result__c}) &amp; ': ' &amp; {!Get_Item.Asset_Tag__c} &amp; '. Arrange a repair or a new inspection.'</expression></formulas>
+<interviewLabel
+  >CareLoop Inspection Result {!$Flow.CurrentDateTime}</interviewLabel>
+<label>CareLoop Inspection Result</label>
+<processMetadataValues><name>BuilderType</name><value><stringValue
+      >LightningFlowBuilder</stringValue></value></processMetadataValues>
+<processMetadataValues><name>CanvasMode</name><value><stringValue
+      >AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+<processType>AutoLaunchedFlow</processType>
+<recordCreates><name>Create_Followup</name><label
+    >Create Follow-up</label><locationX>176</locationX><locationY
+    >734</locationY><faultConnector><targetReference
+      >Log_Fault</targetReference></faultConnector><inputAssignments><field
+      >ActivityDate</field><value><elementReference
+        >$Flow.CurrentDate</elementReference></value></inputAssignments><inputAssignments
+    ><field>Description</field><value><stringValue
+        >Created by the CareLoop inspection flow from a message sent by the inspection tool. Demo only, synthetic data.</stringValue></value></inputAssignments><inputAssignments
+    ><field>OwnerId</field><value><elementReference
+        >Get_Item.OwnerId</elementReference></value></inputAssignments><inputAssignments
+    ><field>Priority</field><value><stringValue
+        >High</stringValue></value></inputAssignments><inputAssignments><field
+      >Status</field><value><stringValue
+        >Not Started</stringValue></value></inputAssignments><inputAssignments
+    ><field>Subject</field><value><elementReference
+        >fx_Subject</elementReference></value></inputAssignments><inputAssignments
+    ><field>WhatId</field><value><elementReference
+        >Get_Item.Id</elementReference></value></inputAssignments><object
+    >Task</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordCreates>
+<recordCreates><name>Log_Fault</name><label>Log Fault</label><locationX
+    >176</locationX><locationY>854</locationY><inputAssignments><field
+      >Attempt_Count__c</field><value><numberValue
+        >1</numberValue></value></inputAssignments><inputAssignments><field
+      >Correlation_Id__c</field><value><elementReference
+        >$Flow.InterviewGuid</elementReference></value></inputAssignments><inputAssignments
+    ><field>Error_Category__c</field><value><stringValue
+        >Automation Fault</stringValue></value></inputAssignments><inputAssignments
+    ><field>Message__c</field><value><elementReference
+        >$Flow.FaultMessage</elementReference></value></inputAssignments><inputAssignments
+    ><field>Operation__c</field><value><stringValue
+        >Flow: Inspection result</stringValue></value></inputAssignments><inputAssignments
+    ><field>Records_Processed__c</field><value><numberValue
+        >0</numberValue></value></inputAssignments><inputAssignments><field
+      >Status__c</field><value><stringValue
+        >Needs Attention</stringValue></value></inputAssignments><object
+    >Integration_Log__c</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordCreates>
+<recordLookups><name>Get_Item</name><label>Get Item</label><locationX
+    >176</locationX><locationY>254</locationY><assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound><connector><targetReference
+      >What_To_Do</targetReference></connector><faultConnector><targetReference
+      >Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>Id</field><operator
+      >EqualTo</operator><value><elementReference
+        >$Record.Equipment_Item__c</elementReference></value></filters><getFirstRecordOnly
+    >true</getFirstRecordOnly><object
+    >Equipment_Item__c</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordLookups>
+<recordUpdates><name>Hold_For_Inspection</name><label
+    >Hold For Inspection</label><locationX>176</locationX><locationY
+    >614</locationY><connector><targetReference
+      >Create_Followup</targetReference></connector><faultConnector
+    ><targetReference>Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>Id</field><operator
+      >EqualTo</operator><value><elementReference
+        >Get_Item.Id</elementReference></value></filters><inputAssignments
+    ><field>Status__c</field><value><stringValue
+        >Inspection</stringValue></value></inputAssignments><object
+    >Equipment_Item__c</object></recordUpdates>
+<recordUpdates><name>Mark_Available</name><label
+    >Mark Available</label><locationX>176</locationX><locationY
+    >494</locationY><faultConnector><targetReference
+      >Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>Id</field><operator
+      >EqualTo</operator><value><elementReference
+        >Get_Item.Id</elementReference></value></filters><inputAssignments
+    ><field>Status__c</field><value><stringValue
+        >Available</stringValue></value></inputAssignments><object
+    >Equipment_Item__c</object></recordUpdates>
+<start><locationX>50</locationX><locationY>0</locationY><connector
+    ><targetReference
+      >Get_Item</targetReference></connector><doesRequireRecordChangedToMeetCriteria
+    >true</doesRequireRecordChangedToMeetCriteria><filterLogic
+    >and</filterLogic><filters><field>Applied__c</field><operator
+      >EqualTo</operator><value><booleanValue
+        >true</booleanValue></value></filters><object
+    >Inspection__c</object><recordTriggerType
+    >CreateAndUpdate</recordTriggerType><triggerType
+    >RecordAfterSave</triggerType></start>
+<status>Active</status>
+</Flow>

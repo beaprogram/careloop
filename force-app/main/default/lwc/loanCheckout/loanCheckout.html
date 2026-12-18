@@ -1,0 +1,193 @@
+<template>
+  <lightning-card title="Checkout" icon-name="standard:product_consumed">
+    <div class="slds-p-horizontal_medium">
+      <p class="slds-text-body_small slds-m-bottom_small">
+        Demo only. Fictional program and synthetic data.
+      </p>
+      <lightning-input
+        type="search"
+        label="Search by asset tag or borrower name"
+        value={searchTerm}
+        onchange={handleTermChange}
+        data-id="term"
+      ></lightning-input>
+
+      <div class="slds-assistive-text" aria-live="polite" data-id="announcer">
+        {announcement}
+      </div>
+
+      <template lwc:if={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-top_small"
+          role="alert"
+          data-id="error"
+        >
+          {errorMessage}
+        </div>
+      </template>
+      <template lwc:if={successMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_offline slds-m-top_small"
+          role="status"
+          data-id="success"
+        >
+          {successMessage}
+        </div>
+      </template>
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading loans"
+          size="small"
+        ></lightning-spinner>
+      </template>
+
+      <h2 class="slds-text-heading_small slds-m-top_medium">
+        Reserved: ready to check out
+      </h2>
+      <template lwc:if={hasReserved}>
+        <table
+          class="slds-table slds-table_bordered slds-table_cell-buffer"
+          data-id="reserved"
+        >
+          <caption class="slds-assistive-text">
+            Reserved loans
+          </caption>
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col">Loan</th>
+              <th scope="col">Asset tag</th>
+              <th scope="col">Model</th>
+              <th scope="col">Borrower</th>
+              <th scope="col">Due date</th>
+              <th scope="col">
+                <span class="slds-assistive-text">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={reserved} for:item="loan">
+              <tr key={loan.id}>
+                <th scope="row">{loan.name}</th>
+                <td>{loan.assetTag}</td>
+                <td>{loan.modelName}</td>
+                <td>{loan.borrowerName}</td>
+                <td>
+                  <lightning-formatted-date-time
+                    value={loan.dueDate}
+                    time-zone="UTC"
+                  ></lightning-formatted-date-time>
+                </td>
+                <td>
+                  <button
+                    class="slds-button slds-button_brand"
+                    data-loan-id={loan.id}
+                    data-action="checkout"
+                    aria-label={loan.checkoutLabel}
+                    disabled={loan.isBusy}
+                    onclick={handleAction}
+                  >
+                    Check out
+                  </button>
+                  <button
+                    class="slds-button slds-button_neutral"
+                    data-loan-id={loan.id}
+                    data-action="cancel"
+                    aria-label={loan.cancelLabel}
+                    disabled={loan.isBusy}
+                    onclick={handleAction}
+                  >
+                    Cancel reservation
+                  </button>
+                  <a
+                    class="slds-m-left_x-small"
+                    href={loan.agreementUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={loan.agreementLabel}
+                  >
+                    Agreement (PDF)
+                  </a>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </template>
+      <template lwc:elseif={showReservedEmpty}>
+        <p data-id="reserved-empty">No reserved loans match.</p>
+      </template>
+
+      <h2 class="slds-text-heading_small slds-m-top_medium">
+        On loan: take back
+      </h2>
+      <template lwc:if={hasActive}>
+        <table
+          class="slds-table slds-table_bordered slds-table_cell-buffer"
+          data-id="active"
+        >
+          <caption class="slds-assistive-text">
+            Loans out with borrowers
+          </caption>
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col">Loan</th>
+              <th scope="col">Asset tag</th>
+              <th scope="col">Borrower</th>
+              <th scope="col">Due date</th>
+              <th scope="col">Overdue</th>
+              <th scope="col">
+                <span class="slds-assistive-text">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={active} for:item="loan">
+              <tr key={loan.id}>
+                <th scope="row">{loan.name}</th>
+                <td>{loan.assetTag}</td>
+                <td>{loan.borrowerName}</td>
+                <td>
+                  <lightning-formatted-date-time
+                    value={loan.dueDate}
+                    time-zone="UTC"
+                  ></lightning-formatted-date-time>
+                </td>
+                <td>
+                  <template lwc:if={loan.isOverdue}>
+                    <span class="slds-badge slds-theme_error" data-id="overdue"
+                      >Overdue</span
+                    >
+                  </template>
+                </td>
+                <td>
+                  <button
+                    class="slds-button slds-button_neutral"
+                    data-loan-id={loan.id}
+                    data-action="return"
+                    aria-label={loan.returnLabel}
+                    disabled={loan.isBusy}
+                    onclick={handleAction}
+                  >
+                    Return
+                  </button>
+                  <a
+                    class="slds-m-left_x-small"
+                    href={loan.agreementUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={loan.agreementLabel}
+                  >
+                    Agreement (PDF)
+                  </a>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </template>
+      <template lwc:elseif={showActiveEmpty}>
+        <p data-id="active-empty">No active loans match.</p>
+      </template>
+    </div>
+  </lightning-card>
+</template>

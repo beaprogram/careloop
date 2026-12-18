@@ -128,3 +128,19 @@ Least privilege: the sender's user creates the inspection in user mode with the 
 ## D-029: Callout errors that need a person are not retried
 
 The first live run in careloop-dev showed that a missing External Credential parameter surfaces as a `CalloutException` ("Field Recall_Relay_Auth.ApiKey does not exist"), which the client classed as a Server Error and retried three times. Messages about a missing credential, a Named or External Credential, an unknown host or an unauthorized endpoint are now classed as Configuration and go straight to "Needs Attention". See docs/runbook.md RB-007.
+
+## D-030: Reminder and inspection flows
+
+**Overdue reminders.** A scheduled flow (`CareLoop_Overdue_Reminders`, daily at 07:00 in the org's default time zone, for every On Loan loan) calls an autolaunched subflow (`CareLoop_Loan_Reminder`) per loan. The subflow creates a task when the loan is overdue or due in `Loan_Policy__mdt.Reminder_Days_Before_Due__c` days, at most once a day (it stamps `Last_Reminder_On__c`), and returns an outcome. The split exists for testing: Apex cannot start a scheduled flow, but it can start the subflow with `Flow.Interview` and check the outcome.
+
+**Inspection results.** A record-triggered after-save flow (`CareLoop_Inspection_Result`) runs when an inspection becomes Applied. A Pass returns an item that was waiting in Inspection (for example after a return) to Available. A Fail or Needs Repair takes an Available item out of circulation (Inspection) and creates a high-priority task for the item owner. Items on loan or on Safety Hold keep their status: a passed inspection never releases a recall hold. Late, older inspections are never Applied, so they never run the flow.
+
+**Fault paths.** Every Get, Create and Update element has a fault connector to a "Log Fault" element that writes an `Integration_Log__c` with status Needs Attention, category Automation Fault, the interview GUID as the correlation ID and `$Flow.FaultMessage`. Support finds flow faults in the same Needs Attention list view as relay failures. Flows are tested through Apex (`CareLoopFlowsTest`), including the fault path.
+
+## D-031: Checkout migration switch and rollback
+
+One **Checkout** tab hosts `checkoutRouter`, which asks Apex for `FeatureManagement.checkPermission('CareLoop_LWC_Checkout')`. The custom permission comes from a separate permission set, CareLoop LWC Checkout Pilot, so the rollout is per user and rollback is removing an assignment, with no deployment. The check is not cached on the client, so a rollback takes effect on the next page load. Users without the permission see the Visualforce page in an iframe in the same tab, plus a link to open it in a new tab. Both screens call `CheckoutService`, so they cannot drift apart on rules; they record different checkout channels so adoption can be reported. The old Visualforce tab stays in the app for admins to compare.
+
+## D-032: Printable agreement as a Visualforce PDF
+
+`LoanAgreementPdf` uses `renderAs="pdf"` with the Loan standard controller and a small extension. Rendering a PDF is one of the remaining good uses of Visualforce, so it stays Visualforce after the checkout migration. The terms are invented demo text with a clear "not a legal document" banner. The query runs in user mode; a user without access sees "Loan not found, or you do not have access to it."

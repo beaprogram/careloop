@@ -1,0 +1,120 @@
+<apex:page
+  standardController="Loan__c"
+  extensions="LoanAgreementController"
+  renderAs="pdf"
+  applyHtmlTag="false"
+  applyBodyTag="false"
+  showHeader="false"
+  sidebar="false"
+  standardStylesheets="false"
+>
+  <html>
+    <head>
+      <style>
+        body {
+          font-family: sans-serif;
+          font-size: 11pt;
+        }
+        h1 {
+          font-size: 16pt;
+          margin-bottom: 4pt;
+        }
+        table {
+          border-collapse: collapse;
+          width: 100%;
+          margin: 12pt 0;
+        }
+        th,
+        td {
+          border: 1px solid #999;
+          padding: 4pt;
+          text-align: left;
+        }
+        .demo {
+          border: 2px solid #000;
+          padding: 6pt;
+          font-weight: bold;
+        }
+        .sign {
+          margin-top: 36pt;
+        }
+      </style>
+    </head>
+    <body>
+      <p class="demo">
+        DEMO ONLY. CareLoop is a fictional lending program with synthetic data.
+        This is not a legal document and not safety advice.
+      </p>
+      <h1>Equipment loan agreement</h1>
+      <apex:outputPanel rendered="{!NOT(hasLoan)}">
+        <p>Loan not found, or you do not have access to it.</p>
+      </apex:outputPanel>
+      <apex:outputPanel rendered="{!hasLoan}">
+        <table>
+          <tr>
+            <th>Loan</th>
+            <td><apex:outputText value="{!loan.Name}" /></td>
+          </tr>
+          <tr>
+            <th>Status</th>
+            <td><apex:outputText value="{!loan.Status__c}" /></td>
+          </tr>
+          <tr>
+            <th>Borrower</th>
+            <td><apex:outputText value="{!loan.Borrower__r.Name}" /></td>
+          </tr>
+          <tr>
+            <th>Item</th>
+            <td>
+              <apex:outputText
+                value="{!loan.Equipment_Item__r.Asset_Tag__c}"
+              />,
+              <apex:outputText
+                value="{!loan.Equipment_Item__r.Equipment_Model__r.Name}"
+              />
+            </td>
+          </tr>
+          <tr>
+            <th>Serial number</th>
+            <td>
+              <apex:outputText
+                value="{!loan.Equipment_Item__r.Serial_Number__c}"
+              />
+            </td>
+          </tr>
+          <tr>
+            <th>Due date</th>
+            <td>
+              <apex:outputText value="{0,date,yyyy-MM-dd}">
+                <apex:param value="{!loan.Due_Date__c}" />
+              </apex:outputText>
+            </td>
+          </tr>
+        </table>
+        <h2>Terms (invented demo terms)</h2>
+        <ol>
+          <li>
+            The standard loan length is
+            <apex:outputText value="{!loanLengthDays}" /> days.
+          </li>
+          <li>
+            Please return the item by the due date, or contact the program to
+            extend the loan.
+          </li>
+          <li>
+            If the program tells you about a safety recall for this item, stop
+            using it and follow the official notice.
+          </li>
+          <li>The program may ask to inspect the item at any time.</li>
+        </ol>
+        <p class="sign">
+          Borrower signature: ____________________________ Date: ______________
+        </p>
+        <p class="sign">
+          Staff signature: ______________________________ Date: ______________
+        </p>
+      </apex:outputPanel>
+      <p>Generated <apex:outputText value="{!generatedOn}" /></p>
+    </body>
+  </html>
+</apex:page>

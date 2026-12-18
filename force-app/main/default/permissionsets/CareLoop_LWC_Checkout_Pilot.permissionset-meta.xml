@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>CareLoop_LWC_Checkout</name>
+    </customPermissions>
+    <description
+  >Gives the CareLoop_LWC_Checkout custom permission: the Checkout tab shows the new Lightning web component instead of the Visualforce page. Remove to roll back. Assign together with CareLoop Staff.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>CareLoop LWC Checkout Pilot</label>
+</PermissionSet>

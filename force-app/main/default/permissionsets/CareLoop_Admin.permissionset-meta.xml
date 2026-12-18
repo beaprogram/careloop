@@ -5,7 +5,15 @@
         <visible>true</visible>
     </applicationVisibilities>
     <classAccesses>
+        <apexClass>CheckoutLwcController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>ItemSearchController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanAgreementController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
@@ -338,6 +346,10 @@
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <pageAccesses>
+        <apexPage>LoanAgreementPdf</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
+    <pageAccesses>
         <apexPage>LoanCheckout</apexPage>
         <enabled>true</enabled>
     </pageAccesses>
@@ -358,11 +370,15 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
-        <tab>LoanCheckout</tab>
+        <tab>Loan_Checkout</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
         <tab>Inspection__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>LoanCheckout</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
