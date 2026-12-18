@@ -114,22 +114,22 @@ Full table with commands in [Results](#results).
 
 Only finished work with passing tests is marked Done. Everything else says what is missing.
 
-| Step | Work                                                             | Status                                                               |
-| ---- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 0a   | Salesforce DX project and Git repository                         | Done                                                                 |
-| 0b   | First scratch org                                                | Done                                                                 |
-| 1    | Data model, permission sets, synthetic seed data                 | Done                                                                 |
-| 2    | Intake screen flow and reservation service with row locking      | Done                                                                 |
-| 3    | Visualforce checkout page                                        | Done                                                                 |
-| 4    | Lightning Web Component item search and reserve                  | Done                                                                 |
-| 5    | Recall callout through the relay contract                        | Done                                                                 |
-| 6    | GitHub Actions pipeline with scratch org tests                   | Built and run locally; not yet run on GitHub (docs/blocked.md B-003) |
-| 7    | Recall matching, human review, safety hold, borrower tasks       | Done                                                                 |
-| 8    | Relay failure handling, retries, inbound inspection API          | Done                                                                 |
-| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Done                                                                 |
-| 10   | Bulk API 2.0 load and query tuning                               | Done                                                                 |
-| 11   | Support drills and runbook                                       | Done                                                                 |
-| 12   | Architecture diagram, screenshots, measured results, demo script | Done                                                                 |
+| Step | Work                                                             | Status                                                                                   |
+| ---- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 0a   | Salesforce DX project and Git repository                         | Done                                                                                     |
+| 0b   | First scratch org                                                | Done                                                                                     |
+| 1    | Data model, permission sets, synthetic seed data                 | Done                                                                                     |
+| 2    | Intake screen flow and reservation service with row locking      | Done                                                                                     |
+| 3    | Visualforce checkout page                                        | Done                                                                                     |
+| 4    | Lightning Web Component item search and reserve                  | Done                                                                                     |
+| 5    | Recall callout through the relay contract                        | Done                                                                                     |
+| 6    | GitHub Actions pipeline with scratch org tests                   | Built and run locally; on GitHub (private) but not yet run there (docs/blocked.md B-003) |
+| 7    | Recall matching, human review, safety hold, borrower tasks       | Done                                                                                     |
+| 8    | Relay failure handling, retries, inbound inspection API          | Done                                                                                     |
+| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Done                                                                                     |
+| 10   | Bulk API 2.0 load and query tuning                               | Done                                                                                     |
+| 11   | Support drills and runbook                                       | Done                                                                                     |
+| 12   | Architecture diagram, screenshots, measured results, demo script | Done                                                                                     |
 
 ## Data source
 
