@@ -15,9 +15,12 @@ CareLoop is a demo Salesforce equipment-lending app with a recall safety loop. I
 
 ## Working rules
 
-- One step and one terminal command at a time. State the working directory first. Wait for the user's output.
-- Write multi-line files with `cat > file <<'EOF'` when the user runs the command.
-- Ask before installing, creating accounts, deploying or pushing. The user enters all passwords and secrets.
+- Build mode (set by the user on 2026-12-17): Claude runs commands itself, deploys to the scratch org `careloop-dev`, runs tests and commits on feature branches, then merges into `main` locally.
+- Never do these without the user: push to GitHub, create a remote repo or deploy publicly; create accounts or enter passwords, keys or secrets; spend money; install anything on the internal drive; delete an org, delete anything outside this project, or rewrite Git history. Record them in `docs/blocked.md` instead.
+- Record design decisions in `docs/decisions.md`. Record blocked work in `docs/blocked.md`.
+- Never mark anything Done unless its tests passed. Never invent results: every number comes from a command that was run.
+- Synthetic data only. No health information.
+- Nothing about interviews, job applications, resumes or employers goes into this repo, its commits or commit messages.
 - Never commit auth URLs, access tokens, keys or `.sf/` / `.sfdx/` folders.
 - Work on feature branches with small commits. Never backdate or force-push.
 - No em dashes in public text (README, docs, UI, commit messages).
