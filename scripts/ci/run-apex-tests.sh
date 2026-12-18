@@ -82,12 +82,14 @@ EOF
   rm -f "$file"
 }
 
+# --code-coverage is needed when starting the run too: without it the CLI asks the org to
+# skip coverage, and a new scratch org then reports 0% (run 6 on pull request #1).
 # Runs one attempt. Returns 0 pass, 1 finished but not passing (or no result), 2 stalled.
 attempt() {
   local n="$1" dir="$OUT/attempt-$1" start run_id counts now elapsed last_log=-60
   mkdir -p "$dir"
   start=$(date +%s)
-  if ! sf apex run test --target-org "$ORG" --test-level RunLocalTests --json > "$dir/start.json" 2>&1; then
+  if ! sf apex run test --target-org "$ORG" --test-level RunLocalTests --code-coverage --json > "$dir/start.json" 2>&1; then
     jq -r '"Could not start the Apex test run: \(.name): \(.message)"' "$dir/start.json" 2> /dev/null \
       || echo "Could not start the Apex test run."
     return 1

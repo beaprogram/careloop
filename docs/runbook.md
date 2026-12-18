@@ -489,6 +489,10 @@ Checked locally before pushing:
 - Script with a stand-in `sf`: pass (exit 0), failed test (exit 1, no retry), one stall then a pass (exit 0, retry shown), two stalls (exit 1), run not started (exit 1).
 - Script against careloop-dev: with a 0-minute stall limit it wrote both stall reports, aborted both runs (queue items set to Aborted) and failed. With the default limit it passed: 115 test methods and 12 setup methods (careloop-dev also has the `experiments` test class), matching the CLI's 127 tests ran.
 
+Run 6 on GitHub (2026-12-18, 15:07 UTC): all three jobs passed, the queue finished after 4 minutes 1 second with no stall and no retry, and the checker found all 112 test methods and 12 setup methods. But it reported 0% org-wide coverage, where run 4 reported 95%. Cause: the script started the run without `--code-coverage`, and the CLI then asks the org to skip coverage (`skipCodeCoverage: !flags['code-coverage']` in `@salesforce/plugin-apex`). careloop-dev still showed 93% because it keeps coverage from earlier runs. Fix: pass `--code-coverage` when starting the run, and the checker now also fails when coverage is missing or below 75%. The new checker fails the run 6 result.
+
+Found while checking that fix: careloop-dev refused `RunLocalTests` with `UNKNOWN_EXCEPTION` while a single class still started. It had queued 494 test classes in 24 hours, and the platform allows the greater of 500 or 10 (20 in newer docs for Developer Edition and sandboxes) times the number of test classes per 24 hours. A CI scratch org starts at zero and queues 21 per attempt, so this does not affect CI.
+
 ### Prevention
 
 Never trust only the exit code of a command that can stop waiting. Check its output for a finished result.

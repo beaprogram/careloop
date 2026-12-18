@@ -2,7 +2,8 @@
 /*
  * Checks a finished Apex test result against the test methods in the deployed source.
  * The step passes only when every expected test method and test setup method ran,
- * every test method passed, and nothing else ran (docs/runbook.md RB-015).
+ * every test method passed, nothing else ran and org-wide coverage is at least 75%
+ * (docs/runbook.md RB-015).
  *
  * Usage: node scripts/ci/check-apex-result.js <classes dir> <test-result-707....json>
  * Exit codes: 0 all expected tests ran and passed, 1 anything else.
@@ -11,6 +12,10 @@
 
 const fs = require("fs");
 const path = require("path");
+
+// Salesforce needs 75% org-wide coverage to deploy to production. A lower number here, or
+// none, means coverage was not measured or has dropped.
+const MIN_COVERAGE = 75;
 
 // Remove comments and string literals so annotations inside them are not counted.
 // One pass, left to right, so "//" inside a string such as a URL is not a comment.
@@ -101,6 +106,14 @@ function check(expected, result) {
   if (new Set(ranTests).size !== ranTests.length) {
     problems.push("The result lists a test method more than once.");
   }
+  const coverage = parseInt(summary.orgWideCoverage, 10);
+  if (Number.isNaN(coverage)) {
+    problems.push("The result has no org-wide code coverage.");
+  } else if (coverage < MIN_COVERAGE) {
+    problems.push(
+      `Org-wide code coverage is ${coverage}%, below ${MIN_COVERAGE}%.`
+    );
+  }
   if (summary.testsRan !== tests.length + setups.length) {
     problems.push(
       `Summary says ${summary.testsRan} ran, the result lists ${tests.length + setups.length}.`
@@ -125,6 +138,9 @@ function main(argv) {
   );
   console.log(
     `Ran: ${(result.tests || []).length} test methods (${passed.length} passed), ${(result.setup || []).length} test setup methods.`
+  );
+  console.log(
+    `Org-wide coverage: ${(result.summary || {}).orgWideCoverage || "not measured"}.`
   );
   if (problems.length > 0) {
     for (const p of problems) console.log(`::error::${p}`);

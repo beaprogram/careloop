@@ -15,7 +15,7 @@ The scratch org job only runs for pull requests from this repository, because fo
 `scripts/ci/run-apex-tests.sh` runs the Apex tests. It does not trust the exit code of `sf apex run test --wait`, which is 0 when the wait runs out (docs/runbook.md RB-015).
 
 1. It starts `RunLocalTests` and polls the run's `ApexTestQueueItem` records until every class is Completed, Failed or Aborted.
-2. It fetches the finished result and runs `scripts/ci/check-apex-result.js`. That passes only when every `@IsTest` method and `@TestSetup` method in `force-app/main/default/classes` appears in the result, every test method passed, and no other test ran.
+2. It fetches the finished result and runs `scripts/ci/check-apex-result.js`. That passes only when every `@IsTest` method and `@TestSetup` method in `force-app/main/default/classes` appears in the result, every test method passed, no other test ran and org-wide code coverage is at least 75% (the Salesforce minimum for a production deploy).
 3. If the queue has not finished after 15 minutes, the run counts as stalled. The script writes `apex-results/attempt-1/stall-report.txt` (queue status, classes not completed, elapsed time) before the scratch org is deleted, aborts the queued classes and runs all tests once more. The log shows `RETRY` and the job summary says a retry was used.
 4. A failed test is never retried. A second stall fails the step.
 
