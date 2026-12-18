@@ -43,8 +43,13 @@ private class IntakeFlowTest {
   static void createsNewBorrowerAndReserves() {
     Id itemId = [SELECT Id FROM Equipment_Item__c WITH SYSTEM_MODE LIMIT 1].Id;
     Flow.Interview interview;
+    // The staff user and the test runner can be in different time zones, so
+    // "today" is read in the same user context that runs the flow.
+    Date expectedDue;
     System.runAs(TestDataFactory.staffUser()) {
-      interview = run(inputs(itemId, 'new.person@example.com'));
+      Map<String, Object> flowInputs = inputs(itemId, 'new.person@example.com');
+      expectedDue = (Date) flowInputs.get('dueDate');
+      interview = run(flowInputs);
     }
     Assert.areEqual(
       true,
@@ -60,7 +65,7 @@ private class IntakeFlowTest {
     ];
     Assert.areEqual('new.person@example.com', loan.Borrower__r.Email);
     Assert.areEqual('Intake Flow', loan.Channel__c);
-    Assert.areEqual(Date.today().addDays(21), loan.Due_Date__c);
+    Assert.areEqual(expectedDue, loan.Due_Date__c);
   }
 
   @IsTest

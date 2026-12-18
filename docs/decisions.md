@@ -147,7 +147,7 @@ One **Checkout** tab hosts `checkoutRouter`, which asks Apex for `FeatureManagem
 
 ## D-033: Data volume and query tuning
 
-**Volume.** 170,000 synthetic records (20,000 borrowers, 50,000 retired items, 100,000 returned loans) were loaded with Bulk API 2.0 upserts. That used about 66% of the scratch org's 500 MB, leaving room for later work. History items are Retired and history loans are Returned, so the staff screens and the reminder flow behave as before.
+**Volume.** 170,000 synthetic records (20,000 borrowers, 50,000 retired items, 100,000 returned loans) were loaded with Bulk API 2.0 upserts. That used 332 MB, about 66% of the 500 MB of data storage that this scratch org reports (older Salesforce documentation gives 200 MB for scratch orgs, so the limit was checked first; see docs/bulk-load.md). History items are Retired and history loans are Returned, so the staff screens and the reminder flow behave as before.
 
 **Repeatable loads.** Each object is upserted on an external ID. Loans got a new `Source_Id__c` (unique external ID) for this. Running the loan load a second time updated all 100,000 rows and created none.
 
