@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reviewed_By__c</fullName>
+    <description />
+    <label>Reviewed By</label>
+    <trackHistory>true</trackHistory>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Recall Reviews</relationshipLabel>
+    <relationshipName>Recall_Reviews</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

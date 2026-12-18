@@ -1,0 +1,190 @@
+<template>
+  <lightning-card
+    title="Review possible recall matches"
+    icon-name="standard:incident"
+  >
+    <div class="slds-p-horizontal_medium">
+      <p class="slds-text-body_small slds-m-bottom_small" data-id="disclaimer">
+        Demo only, not safety advice. Matches are text guesses. Always check the
+        official notice before confirming.
+      </p>
+
+      <div class="slds-assistive-text" aria-live="polite" data-id="announcer">
+        {announcement}
+      </div>
+
+      <template lwc:if={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-top_small"
+          role="alert"
+          data-id="error"
+        >
+          {errorMessage}
+        </div>
+      </template>
+      <template lwc:if={successMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_offline slds-m-top_small"
+          role="status"
+          data-id="success"
+        >
+          {successMessage}
+        </div>
+      </template>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading matches"
+          size="small"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasMatches}>
+        <table
+          class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small"
+          data-id="results"
+        >
+          <caption class="slds-assistive-text">
+            Matches waiting for review
+          </caption>
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col">Match</th>
+              <th scope="col">Recall notice</th>
+              <th scope="col">Our model</th>
+              <th scope="col">Score</th>
+              <th scope="col">Items affected</th>
+              <th scope="col">
+                <span class="slds-assistive-text">Action</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={matches} for:item="match">
+              <tr key={match.id}>
+                <th scope="row">{match.name}</th>
+                <td>{match.title}</td>
+                <td>{match.modelName}</td>
+                <td>{match.score}</td>
+                <td>{match.itemsText}</td>
+                <td>
+                  <button
+                    class="slds-button slds-button_neutral"
+                    data-match-id={match.id}
+                    aria-label={match.reviewLabel}
+                    onclick={handleSelect}
+                  >
+                    Review
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </template>
+      <template lwc:elseif={showEmpty}>
+        <p class="slds-m-top_small" data-id="empty">
+          No matches are waiting for review.
+        </p>
+      </template>
+
+      <template lwc:if={selected}>
+        <section
+          class="slds-box slds-m-top_medium"
+          role="region"
+          aria-labelledby="review-heading"
+          onkeydown={handlePanelKeydown}
+          data-id="panel"
+        >
+          <h2
+            id="review-heading"
+            class="slds-text-heading_small"
+            tabindex="-1"
+            data-id="panel-heading"
+          >
+            {selected.name}: {selected.title}
+          </h2>
+          <dl class="slds-dl_horizontal slds-m-top_x-small">
+            <dt class="slds-dl_horizontal__label">Our model</dt>
+            <dd class="slds-dl_horizontal__detail">{selected.modelName}</dd>
+            <dt class="slds-dl_horizontal__label">Notice ID</dt>
+            <dd class="slds-dl_horizontal__detail">{selected.nid}</dd>
+            <dt class="slds-dl_horizontal__label">Issue</dt>
+            <dd class="slds-dl_horizontal__detail">{selected.issue}</dd>
+            <dt class="slds-dl_horizontal__label">Recall class</dt>
+            <dd class="slds-dl_horizontal__detail">{selected.recallClass}</dd>
+            <dt class="slds-dl_horizontal__label">Score</dt>
+            <dd class="slds-dl_horizontal__detail">{selected.score} of 100</dd>
+          </dl>
+          <h3 class="slds-text-title_bold slds-m-top_small">
+            Why it was suggested
+          </h3>
+          <ul class="slds-list_dotted" data-id="reasons">
+            <template for:each={reasonLines} for:item="line">
+              <li key={line.key}>{line.text}</li>
+            </template>
+          </ul>
+          <p class="slds-m-top_small">
+            <template lwc:if={selected.officialUrl}>
+              <a
+                href={selected.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-id="official-link"
+              >
+                Open the official notice (opens in a new tab)
+              </a>
+            </template>
+            <template lwc:else>
+              <span data-id="no-link">
+                This notice has no official link, so it cannot be confirmed
+                here. Reject it or check the source manually.
+              </span>
+            </template>
+          </p>
+          <lightning-textarea
+            label="Review notes"
+            value={notes}
+            onchange={handleNotesChange}
+            required
+            max-length="4000"
+            data-id="notes"
+          ></lightning-textarea>
+          <lightning-input
+            type="checkbox"
+            label="I opened the official notice and compared the model, serial or lot"
+            checked={checkedNotice}
+            onchange={handleCheckedChange}
+            data-id="checked"
+          ></lightning-input>
+          <div class="slds-m-top_small">
+            <lightning-button
+              variant="destructive"
+              label="Confirm match and place safety hold"
+              onclick={handleConfirm}
+              disabled={confirmDisabled}
+              data-id="confirm"
+            ></lightning-button>
+            <lightning-button
+              class="slds-m-left_x-small"
+              label="Reject match"
+              onclick={handleReject}
+              disabled={rejectDisabled}
+              data-id="reject"
+            ></lightning-button>
+            <lightning-button
+              class="slds-m-left_x-small"
+              variant="base"
+              label="Close"
+              onclick={closePanel}
+              data-id="close"
+            ></lightning-button>
+          </div>
+          <p class="slds-text-body_small slds-m-top_x-small">
+            Press Escape to close.
+          </p>
+        </section>
+      </template>
+    </div>
+  </lightning-card>
+</template>
