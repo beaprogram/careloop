@@ -26,7 +26,7 @@ Only finished work is marked Done. Everything else is planned and may change.
 | Step | Work | Status |
 |---|---|---|
 | 0a | Salesforce DX project and Git repository | Done |
-| 0b | First scratch org | Planned |
+| 0b | First scratch org | Done |
 | 1 | Data model, permission sets, synthetic seed data | Planned |
 | 2 | Intake screen flow and reservation service with row locking | Planned |
 | 3 | Visualforce checkout page | Planned |
