@@ -42,6 +42,83 @@ public with sharing class RecallReviewController {
     public Integer tasksCreated;
   }
 
+  public class SerialHit {
+    @AuraEnabled
+    public String serial;
+    @AuraEnabled
+    public Boolean found;
+    @AuraEnabled
+    public Id itemId;
+    @AuraEnabled
+    public String assetTag;
+    @AuraEnabled
+    public String status;
+    @AuraEnabled
+    public String modelName;
+  }
+
+  public static final Integer MAX_SERIALS = 50;
+
+  /**
+   * Checks serial numbers copied from an official notice against the fleet. Separators: commas,
+   * semicolons, spaces or new lines. At most 50 per check. Read only: it never changes an item.
+   */
+  @AuraEnabled
+  public static List<SerialHit> checkSerialNumbers(String serialText) {
+    List<String> serials = new List<String>();
+    for (
+      String raw : (serialText == null ? '' : serialText).split('[,;\\s]+')
+    ) {
+      String s = raw.trim();
+      if (s.length() > 0 && s.length() <= 40 && !serials.contains(s)) {
+        serials.add(s);
+      }
+    }
+    if (serials.size() > MAX_SERIALS) {
+      throw auraError(
+        'Check at most ' + MAX_SERIALS + ' serial numbers at a time.'
+      );
+    }
+    Map<String, List<Equipment_Item__c>> bySerial = new Map<String, List<Equipment_Item__c>>();
+    try {
+      for (
+        Equipment_Item__c item : EquipmentItemSelector.bySerialNumbers(
+          new Set<String>(serials)
+        )
+      ) {
+        String key = item.Serial_Number__c.toUpperCase();
+        if (!bySerial.containsKey(key)) {
+          bySerial.put(key, new List<Equipment_Item__c>());
+        }
+        bySerial.get(key).add(item);
+      }
+    } catch (QueryException e) {
+      throw auraError('You do not have access to equipment items.');
+    }
+    List<SerialHit> hits = new List<SerialHit>();
+    for (String serial : serials) {
+      List<Equipment_Item__c> items = bySerial.get(serial.toUpperCase());
+      if (items == null) {
+        SerialHit miss = new SerialHit();
+        miss.serial = serial;
+        miss.found = false;
+        hits.add(miss);
+        continue;
+      }
+      for (Equipment_Item__c item : items) {
+        SerialHit h = new SerialHit();
+        h.serial = serial;
+        h.found = true;
+        h.itemId = item.Id;
+        h.assetTag = item.Asset_Tag__c;
+        h.status = item.Status__c;
+        h.modelName = item.Equipment_Model__r.Name;
+        hits.add(h);
+      }
+    }
+    return hits;
+  }
+
   @AuraEnabled
   public static List<MatchRow> getPendingMatches() {
     try {

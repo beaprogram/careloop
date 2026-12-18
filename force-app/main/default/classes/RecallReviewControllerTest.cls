@@ -101,4 +101,44 @@ private class RecallReviewControllerTest {
       }
     }
   }
+
+  @IsTest
+  static void checksSerialNumbersFromANotice() {
+    List<Equipment_Item__c> items = [
+      SELECT Id, Serial_Number__c, Asset_Tag__c
+      FROM Equipment_Item__c
+      WITH SYSTEM_MODE
+      ORDER BY Asset_Tag__c
+    ];
+    items[0].Serial_Number__c = 'SYN-ABCDE-000001';
+    items[1].Serial_Number__c = 'syn-abcde-000002';
+    update as system items;
+    List<RecallReviewController.SerialHit> hits;
+    System.runAs(TestDataFactory.reviewerUser()) {
+      hits = RecallReviewController.checkSerialNumbers(
+        'SYN-ABCDE-000001, SYN-ABCDE-000002;\nNOT-IN-FLEET SYN-ABCDE-000001'
+      );
+    }
+    Assert.areEqual(3, hits.size(), 'Duplicates in the input are checked once');
+    Assert.isTrue(hits[0].found);
+    Assert.areEqual(items[0].Asset_Tag__c, hits[0].assetTag);
+    Assert.isTrue(hits[1].found, 'Serial numbers match without regard to case');
+    Assert.isFalse(hits[2].found);
+    Assert.areEqual('NOT-IN-FLEET', hits[2].serial);
+    Assert.areEqual(0, RecallReviewController.checkSerialNumbers('  ').size());
+  }
+
+  @IsTest
+  static void serialCheckIsLimited() {
+    List<String> many = new List<String>();
+    for (Integer i = 0; i <= RecallReviewController.MAX_SERIALS; i++) {
+      many.add('S' + i);
+    }
+    try {
+      RecallReviewController.checkSerialNumbers(String.join(many, ','));
+      Assert.fail('Should refuse more than the limit');
+    } catch (AuraHandledException e) {
+      Assert.isTrue(e.getMessage().contains('at most'), e.getMessage());
+    }
+  }
 }
