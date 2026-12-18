@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Max_Callout_Attempts__c</fullName>
-    <description></description>
+    <description />
     <label>Max Callout Attempts</label>
     <externalId>false</externalId>
     <fieldManageability>DeveloperControlled</fieldManageability>

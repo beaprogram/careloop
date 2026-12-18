@@ -32,3 +32,23 @@ The recall matching demo needs inventory that can plausibly match real notices. 
 ## D-007: Loan policy values live in custom metadata
 
 `Loan_Policy__mdt.Default` holds loan length, reminder days, the match threshold and the callout attempt limit. All values are invented demo values and the record says so. Custom metadata is deployable, testable and does not use SOQL limits when read with `getInstance`.
+
+## D-008: Row locking with a status recheck for reservations
+
+`ReservationService` locks the requested items with `SELECT ... FOR UPDATE`, then checks the status again after the lock is granted. A second transaction waits for the lock, then reads the committed status and gets `ITEM_NOT_AVAILABLE` (HTTP 409 from the REST endpoint). The service is bulk safe: one locking query, a savepoint and two DML statements for any number of requests. Duplicate items inside one request are rejected with `DUPLICATE_IN_REQUEST`.
+
+## D-009: Loan dates are stamped by a before trigger
+
+`LoanTrigger` (one trigger on Loan__c) calls `LoanTriggerHandler`, which stamps Reserved On, Checked Out On, Returned On and a default due date when the status changes. Because the trigger sets these fields, staff only need edit access to the fields they really choose (due date and channel), and user mode DML still works.
+
+## D-010: Intake logic in an autolaunched subflow
+
+Screen flows cannot be run from Apex tests. The intake screen flow `CareLoop_Intake` only collects input, and all logic lives in the autolaunched subflow `CareLoop_Intake_Reserve`, which Apex tests run with `Flow.Interview.createInterview`. The subflow finds or creates the borrower by email, calls the reservation Apex action and sends every fault to one assignment that returns `FLOW_FAULT` and the fault message instead of failing.
+
+## D-011: Concurrency is proven outside Apex tests
+
+Apex tests run in one transaction and cannot send parallel requests. `scripts/concurrency/reserve-race.mjs` sends many requests for the same item at the same moment to the REST endpoint in the scratch org, checks that exactly one wins, then deletes the test loan and frees the item. It authenticates through `@salesforce/core` using the existing CLI login, and never prints or saves the access token.
+
+## D-012: eslint 9 instead of the template's eslint 10
+
+The Salesforce DX template lists `eslint ^10`, but `@babel/eslint-parser`, which the LWC eslint plugin needs, only supports eslint up to 9 (see RB-003). eslint is pinned to `^9.39.0` so `npm install` resolves without `--force`.
