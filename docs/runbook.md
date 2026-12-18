@@ -423,7 +423,11 @@ The test now keeps the due date it sent to the flow and compares against that va
 
 ### Prevention
 
-In a test, read `Date.today()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
+In a test, read `Date.today()` or `Datetime.date()` in the same user context as the code under test, or compare with the value that was passed in. Run tests at least once between 04:00 and 08:00 UTC after adding date assertions.
+
+### Second occurrence (2026-12-18, found by CI)
+
+The third GitHub Actions run failed `InspectionServiceTest.newInspectionIsStoredAndApplied` the same way ("Expected: 2026-12-17, Actual: 2026-12-18"). `InspectionService` stores `inspectedAt.date()` in the calling user's time zone (the integration test user, Halifax), while the test computed `at.date()` as the user running the tests (Los Angeles). The inspection time is two hours before now, so the window for this test is 06:00 to 10:00 UTC, which the earlier run at 04:31 missed. The original test failed again in careloop-dev at 06:23 UTC (7 passed, 1 failed). The test now computes the expected date inside the same `System.runAs` block. Full run at 06:23 UTC: 127 of 127 passed. A search of every test class found no other `.date()` comparison across user contexts.
 
 ## RB-014: A test passes in careloop-dev but fails in a fresh CI scratch org
 
