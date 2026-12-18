@@ -1,0 +1,69 @@
+# CareLoop runbook
+
+Each entry records a problem, how it was diagnosed and how it was fixed. Entries marked "Real issue" happened during development. Entries marked "Drill" are deliberate exercises.
+
+Placeholders: `<your-my-domain>` is your org's My Domain, `<devhub-alias>` is `careloop-devhub` in this project.
+
+---
+
+## RB-001: Scratch org creation fails with NotADevHubError
+
+**Type:** Real issue (not a drill)
+
+**Date:** 2026-12-17 (times are local, UTC-4)
+
+**Area:** Salesforce CLI, Dev Hub authentication
+
+### Symptom
+
+Creating the first scratch org failed straight away:
+
+```bash
+sf org create scratch --target-dev-hub careloop-devhub --definition-file config/project-scratch-def.json --alias careloop-dev --set-default --duration-days 7 --wait 15
+```
+
+```text
+Error (NotADevHubError): Parsing --target-dev-hub
+        The specified org careloop-devhub is not a Dev Hub.
+See more help with --help
+```
+
+### Timeline
+
+| Time | Event |
+|---|---|
+| about 21:17 | First CLI login to the Developer Edition org with `--set-default-dev-hub`. |
+| after that login | `sf org list` showed `isDevHub: false`. A query on `ScratchOrgInfo` failed with `INVALID_TYPE`, so the Dev Hub objects were not available to the API yet. |
+| before 21:25 | The Dev Hub page in Setup was checked again: Enable Dev Hub was switched on and the page was reloaded. |
+| by 21:25 | `SELECT COUNT() FROM ScratchOrgInfo` succeeded, so Dev Hub was active in the org. |
+| 21:42 | Scratch org creation failed with `NotADevHubError`. |
+| 21:43 | Logged in again. The same create command then succeeded in 12.95 seconds. |
+
+### Diagnosis
+
+- The org itself was a working Dev Hub by 21:25, because the `ScratchOrgInfo` query succeeded.
+- The CLI still reported `isDevHub: false` for the alias. The error says `Parsing --target-dev-hub`, so the CLI rejected the alias while reading the flag. The likely cause is that it used the org details saved at the first login, before Dev Hub was active. Logging in again fixed it, which supports this.
+- The failed attempt did not use a daily scratch org allocation. After the one successful creation, `DailyScratchOrgs` showed 5 of 6 remaining.
+
+### Fix
+
+Log in again with the same alias so the CLI saves fresh org details. Run from the project folder:
+
+```bash
+sf org login web --alias careloop-devhub --instance-url https://<your-my-domain>.my.salesforce.com --set-default-dev-hub
+```
+
+After this login, `target-dev-hub` was set at project level (Local).
+
+### Verify
+
+```bash
+sf data query --query "SELECT COUNT() FROM ScratchOrgInfo" --target-org <devhub-alias>
+sf org list --json | jq '.result.devHubs[] | {alias, isDevHub}'
+```
+
+Expected: the query returns a count without `INVALID_TYPE`, and the alias shows `isDevHub: true`.
+
+### Prevention
+
+After enabling Dev Hub, run both checks in Verify before the first scratch org. If the query works but `isDevHub` is still `false`, log in again before creating scratch orgs.
