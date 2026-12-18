@@ -214,3 +214,39 @@ Report both numbers. The deploy-and-test script now prints the test method count
 ### Prevention
 
 Every new Results row gives test methods and setup methods separately.
+
+## RB-007: Recall sync retries a problem that retrying cannot fix
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Recall sync, Named Credential
+
+### Symptom
+
+The first `RecallSyncJob` run in the scratch org ended as "Needs Attention" after 3 attempts over 3 minutes. Every attempt failed with `Relay call failed: Field Recall_Relay_Auth.ApiKey does not exist. Check spelling.` and Error Category "Server Error".
+
+### Timeline (UTC)
+
+- 03:00:20 run started, attempt 1 failed, retry queued for 1 minute later
+- attempt 2 failed, retry queued for 2 minutes later
+- 03:03:21 attempt 3 failed, log set to "Needs Attention"
+
+### Diagnosis
+
+The relay API key has not been entered yet (docs/blocked.md B-002), so the External Credential has no `ApiKey` value. Salesforce reports that as a `CalloutException` before any HTTP request is sent. The client treated every `CalloutException` other than a timeout as a temporary server problem.
+
+### Fix
+
+`RecallRelayClient.calloutCategory` classes messages about a missing credential, a Named or External Credential, an unknown host or an unauthorized endpoint as Configuration, which is not retried.
+
+### Verify
+
+A new run after the deploy ended after 1 attempt with Error Category "Configuration" and the message "Not retried". Regression tests: `RecallRelayClientTest.calloutFailuresAreClassified`, `RecallRelayClientTest.missingCredentialIsAConfigurationError` and `RecallSyncJobTest.missingCredentialIsNotRetried`, which use the real error text.
+
+### What to check when a recall sync needs attention
+
+1. Open the log in the Integration Logs tab, Needs Attention list view. Note the Correlation ID, Error Category and HTTP Status.
+2. Configuration: check the `Recall_Relay` Named Credential URL, the `Recall_Relay_Auth` principal's `ApiKey`, and that the running user has the Safety Reviewer or Admin permission set (principal access).
+3. Rate Limited or Server Error after all attempts: check the relay's health endpoint and its log for the same Correlation ID.
+4. Parse Error: save the relay response for that Correlation ID and compare it with docs/relay-contract.md.
+5. After fixing the cause, start a new run: `RecallSyncJob.start()`. Notices already imported are kept.
