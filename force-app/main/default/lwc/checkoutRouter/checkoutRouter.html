@@ -1,0 +1,34 @@
+<template>
+  <template lwc:if={errorMessage}>
+    <div
+      class="slds-notify slds-notify_alert slds-alert_error"
+      role="alert"
+      data-id="error"
+    >
+      {errorMessage}
+    </div>
+  </template>
+  <template lwc:if={useLwc}>
+    <c-loan-checkout data-id="lwc"></c-loan-checkout>
+  </template>
+  <template lwc:elseif={useLegacy}>
+    <lightning-card
+      title="Checkout (classic)"
+      icon-name="standard:product_consumed"
+    >
+      <div class="slds-p-horizontal_medium" data-id="legacy">
+        <p class="slds-m-bottom_small">
+          You are using the classic checkout.
+          <a href={access.legacyUrl} target="_blank" rel="noopener noreferrer"
+            >Open it in a new tab</a
+          >
+        </p>
+        <iframe
+          src={access.legacyUrl}
+          title="Classic checkout (Visualforce)"
+          class="legacy-frame"
+        ></iframe>
+      </div>
+    </lightning-card>
+  </template>
+</template>

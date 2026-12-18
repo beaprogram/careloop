@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+<apiVersion>68.0</apiVersion>
+<assignments><name>Set_Outcome_Fault</name><label
+    >Set Outcome Fault</label><locationX>176</locationX><locationY
+    >1214</locationY><assignmentItems><assignToReference
+      >outcome</assignToReference><operator>Assign</operator><value><stringValue
+        >FAULT</stringValue></value></assignmentItems></assignments>
+<assignments><name>Set_Outcome_None</name><label
+    >Set Outcome None</label><locationX>176</locationX><locationY
+    >1214</locationY><assignmentItems><assignToReference
+      >outcome</assignToReference><operator>Assign</operator><value><stringValue
+        >No reminder</stringValue></value></assignmentItems></assignments>
+<assignments><name>Set_Outcome_Sent</name><label
+    >Set Outcome Sent</label><locationX>176</locationX><locationY
+    >1094</locationY><assignmentItems><assignToReference
+      >outcome</assignToReference><operator>Assign</operator><value
+      ><elementReference
+        >fx_SentOutcome</elementReference></value></assignmentItems></assignments>
+<decisions><name>Loan_Found</name><label>Loan Found?</label><locationX
+    >176</locationX><locationY>374</locationY><defaultConnector><targetReference
+      >Set_Outcome_None</targetReference></defaultConnector><defaultConnectorLabel
+    >Not found</defaultConnectorLabel><rules><name>Found</name><conditionLogic
+      >and</conditionLogic><conditions><leftValueReference
+        >Get_Loan.Id</leftValueReference><operator>IsNull</operator><rightValue
+        ><booleanValue>false</booleanValue></rightValue></conditions><connector
+      ><targetReference>Get_Policy</targetReference></connector><label
+      >Found</label></rules></decisions>
+<decisions><name>Reminder_Needed</name><label>Reminder Needed?</label><locationX
+    >176</locationX><locationY>614</locationY><defaultConnector><targetReference
+      >Set_Outcome_None</targetReference></defaultConnector><defaultConnectorLabel
+    >No reminder</defaultConnectorLabel><rules><name
+      >Needs_Reminder</name><conditionLogic>or</conditionLogic><conditions
+      ><leftValueReference>fx_IsOverdue</leftValueReference><operator
+        >EqualTo</operator><rightValue><booleanValue
+          >true</booleanValue></rightValue></conditions><conditions
+      ><leftValueReference>fx_IsDueSoon</leftValueReference><operator
+        >EqualTo</operator><rightValue><booleanValue
+          >true</booleanValue></rightValue></conditions><connector
+      ><targetReference>Create_Task</targetReference></connector><label
+      >Needs reminder</label></rules></decisions>
+<description
+  >Creates one reminder task for a loan that is overdue or due in Loan_Policy__mdt.Reminder_Days_Before_Due__c days, at most once a day, and stamps Last_Reminder_On__c. Called by the CareLoop Overdue Reminders scheduled flow; Apex tests call it directly. Any fault writes a Needs Attention Integration Log instead of failing silently.</description>
+<environments>Default</environments>
+<formulas><name>fx_IsDueSoon</name><dataType>Boolean</dataType><expression
+    >ISPICKVAL({!Get_Loan.Status__c}, 'On Loan') &amp;&amp; {!Get_Loan.Due_Date__c} = {!$Flow.CurrentDate} + {!fx_ReminderDays} &amp;&amp; NOT({!fx_RemindedToday})</expression></formulas>
+<formulas><name>fx_IsOverdue</name><dataType>Boolean</dataType><expression
+    >ISPICKVAL({!Get_Loan.Status__c}, 'On Loan') &amp;&amp; {!Get_Loan.Due_Date__c} &lt; {!$Flow.CurrentDate} &amp;&amp; NOT({!fx_RemindedToday})</expression></formulas>
+<formulas><name>fx_Priority</name><dataType>String</dataType><expression
+    >IF({!fx_IsOverdue}, 'High', 'Normal')</expression></formulas>
+<formulas><name>fx_RemindedToday</name><dataType>Boolean</dataType><expression
+    >BLANKVALUE({!Get_Loan.Last_Reminder_On__c}, DATE(1900, 1, 1)) = {!$Flow.CurrentDate}</expression></formulas>
+<formulas><name>fx_ReminderDays</name><dataType>Number</dataType><expression
+    >BLANKVALUE({!Get_Policy.Reminder_Days_Before_Due__c}, 3)</expression><scale
+    >0</scale></formulas>
+<formulas><name>fx_SentOutcome</name><dataType>String</dataType><expression
+    >IF({!fx_IsOverdue}, 'Overdue reminder', 'Due soon reminder')</expression></formulas>
+<formulas><name>fx_Subject</name><dataType>String</dataType><expression
+    >IF({!fx_IsOverdue}, 'Overdue: ', 'Due in ' &amp; TEXT({!fx_ReminderDays}) &amp; ' days: ') &amp; {!Get_Loan.Name} &amp; '. Contact the borrower about returning the item.'</expression></formulas>
+<interviewLabel>CareLoop Loan Reminder {!$Flow.CurrentDateTime}</interviewLabel>
+<label>CareLoop Loan Reminder</label>
+<processMetadataValues><name>BuilderType</name><value><stringValue
+      >LightningFlowBuilder</stringValue></value></processMetadataValues>
+<processMetadataValues><name>CanvasMode</name><value><stringValue
+      >AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+<processType>AutoLaunchedFlow</processType>
+<recordCreates><name>Create_Task</name><label>Create Task</label><locationX
+    >176</locationX><locationY>734</locationY><connector><targetReference
+      >Update_Loan</targetReference></connector><faultConnector><targetReference
+      >Log_Fault</targetReference></faultConnector><inputAssignments><field
+      >ActivityDate</field><value><elementReference
+        >$Flow.CurrentDate</elementReference></value></inputAssignments><inputAssignments
+    ><field>Description</field><value><stringValue
+        >Created by the CareLoop reminder flow. Demo only, synthetic data.</stringValue></value></inputAssignments><inputAssignments
+    ><field>OwnerId</field><value><elementReference
+        >Get_Loan.OwnerId</elementReference></value></inputAssignments><inputAssignments
+    ><field>Priority</field><value><elementReference
+        >fx_Priority</elementReference></value></inputAssignments><inputAssignments
+    ><field>Status</field><value><stringValue
+        >Not Started</stringValue></value></inputAssignments><inputAssignments
+    ><field>Subject</field><value><elementReference
+        >fx_Subject</elementReference></value></inputAssignments><inputAssignments
+    ><field>WhatId</field><value><elementReference
+        >Get_Loan.Id</elementReference></value></inputAssignments><inputAssignments
+    ><field>WhoId</field><value><elementReference
+        >Get_Loan.Borrower__c</elementReference></value></inputAssignments><object
+    >Task</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordCreates>
+<recordCreates><name>Log_Fault</name><label>Log Fault</label><locationX
+    >176</locationX><locationY>1094</locationY><connector><targetReference
+      >Set_Outcome_Fault</targetReference></connector><inputAssignments><field
+      >Attempt_Count__c</field><value><numberValue
+        >1</numberValue></value></inputAssignments><inputAssignments><field
+      >Correlation_Id__c</field><value><elementReference
+        >$Flow.InterviewGuid</elementReference></value></inputAssignments><inputAssignments
+    ><field>Error_Category__c</field><value><stringValue
+        >Automation Fault</stringValue></value></inputAssignments><inputAssignments
+    ><field>Message__c</field><value><elementReference
+        >$Flow.FaultMessage</elementReference></value></inputAssignments><inputAssignments
+    ><field>Operation__c</field><value><stringValue
+        >Flow: Loan reminder</stringValue></value></inputAssignments><inputAssignments
+    ><field>Records_Processed__c</field><value><numberValue
+        >0</numberValue></value></inputAssignments><inputAssignments><field
+      >Status__c</field><value><stringValue
+        >Needs Attention</stringValue></value></inputAssignments><object
+    >Integration_Log__c</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordCreates>
+<recordLookups><name>Get_Loan</name><label>Get Loan</label><locationX
+    >176</locationX><locationY>254</locationY><assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound><connector><targetReference
+      >Loan_Found</targetReference></connector><faultConnector><targetReference
+      >Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>Id</field><operator
+      >EqualTo</operator><value><elementReference
+        >recordId</elementReference></value></filters><getFirstRecordOnly
+    >true</getFirstRecordOnly><object>Loan__c</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordLookups>
+<recordLookups><name>Get_Policy</name><label>Get Policy</label><locationX
+    >176</locationX><locationY>494</locationY><assignNullValuesIfNoRecordsFound
+    >false</assignNullValuesIfNoRecordsFound><connector><targetReference
+      >Reminder_Needed</targetReference></connector><faultConnector
+    ><targetReference>Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>DeveloperName</field><operator
+      >EqualTo</operator><value><stringValue
+        >Default</stringValue></value></filters><getFirstRecordOnly
+    >true</getFirstRecordOnly><object
+    >Loan_Policy__mdt</object><storeOutputAutomatically
+    >true</storeOutputAutomatically></recordLookups>
+<recordUpdates><name>Update_Loan</name><label>Update Loan</label><locationX
+    >176</locationX><locationY>854</locationY><connector><targetReference
+      >Set_Outcome_Sent</targetReference></connector><faultConnector
+    ><targetReference>Log_Fault</targetReference></faultConnector><filterLogic
+    >and</filterLogic><filters><field>Id</field><operator
+      >EqualTo</operator><value><elementReference
+        >Get_Loan.Id</elementReference></value></filters><inputAssignments
+    ><field>Last_Reminder_On__c</field><value><elementReference
+        >$Flow.CurrentDate</elementReference></value></inputAssignments><object
+    >Loan__c</object></recordUpdates>
+<start><locationX>50</locationX><locationY>0</locationY><connector
+    ><targetReference>Get_Loan</targetReference></connector></start>
+<status>Active</status>
+<variables><name>outcome</name><dataType>String</dataType><isCollection
+    >false</isCollection><isInput>false</isInput><isOutput
+    >true</isOutput></variables>
+<variables><name>recordId</name><dataType>String</dataType><isCollection
+    >false</isCollection><isInput>true</isInput><isOutput
+    >false</isOutput></variables>
+</Flow>

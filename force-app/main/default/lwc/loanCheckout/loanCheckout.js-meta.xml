@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <description
+  >New checkout screen: check out, cancel and return loans.</description>
+    <isExposed>false</isExposed>
+    <masterLabel>CareLoop Loan Checkout</masterLabel>
+</LightningComponentBundle>

@@ -44,6 +44,11 @@
                 <default>false</default>
                 <label>Configuration</label>
             </value>
+                <value>
+                <fullName>Automation Fault</fullName>
+                <default>false</default>
+                <label>Automation Fault</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
