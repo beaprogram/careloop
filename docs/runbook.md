@@ -376,3 +376,25 @@ Make the filter selective on an indexed field (for text fields, mark them Extern
 ### Regression tests
 
 `SupportDrillsTest.rb011IndexedLookupFieldsStayIndexed` fails if someone removes the External ID flag; `SupportDrillsTest.rb011SerialLookupIsOneBoundedQuery`.
+
+## RB-012: Log messages linked to an outside website
+
+**Type:** Real issue (not a drill)
+**Date:** 2026-12-17
+**Area:** Integration Log messages, Lightning
+
+### Symptom
+
+While taking screenshots, the Needs Attention list view showed the text `docs/runbook.md` inside log messages as a link. `.md` is a real top-level domain, so Lightning's automatic linking pointed at `runbook.md`, a website outside Salesforce. Support staff could follow it by accident.
+
+### Fix
+
+`RecallSyncJob` now writes "See the CareLoop runbook, entries RB-007 and RB-008, for what to check." with no file name. The message on the drill log in careloop-dev was changed the same way.
+
+### Verify
+
+`SupportDrillsTest.rb008RelayDownEndsInNeedsAttentionWithARunbookPointer` checks the new text and that the message contains no `.md`. Older logs written before the fix keep their original text.
+
+### Prevention
+
+Do not put file names with domain-like extensions (`.md`, `.io`, `.ai`, `.sh`) in text that Lightning displays. Refer to runbook entries by ID.

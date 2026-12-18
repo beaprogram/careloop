@@ -158,3 +158,13 @@ One **Checkout** tab hosts `checkoutRouter`, which asks Apex for `FeatureManagem
 ## D-034: Support drills
 
 Four deliberate drills (relay failure, flow fault, missing permission, slow lookup) were run against the local relay and the scratch org, and each has a runbook entry (RB-008 to RB-011) and a regression test in `SupportDrillsTest`. Drills are labelled as drills everywhere: in the runbook, in the test names and in the one Integration Log a drill left in the org. Two real improvements came out of them: an access message that did not say what to do now names the permission set, and the runbook now notes that a drill input must match its regression test (a 15-character fake ID behaves like a real ID that matches nothing).
+
+## D-035: Docs, screenshots and demo
+
+**Screenshots.** `scripts/screenshots/capture.mjs` drives the Chrome already on the machine in headless mode over the DevTools protocol, so nothing new is installed; its profile folder lives on the external drive. It logs in through `frontdoor.jsp` with the CLI's session, which stays in memory and is never printed or saved. Lightning's synthetic shadow DOM hides components from `document.querySelector`, so the script uses the protocol's `DOM` domain with `pierce: true` to wait for content and to click. Each screenshot was checked by eye before it went into `docs/screenshots`: synthetic names only, and no username, org ID or org URL.
+
+**Real rollback.** The checkout screenshots show the real switch: the pilot permission set was assigned for the LWC capture, and the assignment was deleted before the classic capture. This doubles as a manual check of the rollback that `CheckoutLwcControllerTest` covers.
+
+**Two fixes found while capturing.** A missing space before the "Open it in a new tab" link (LWC templates drop the whitespace between text and an element; fixed with a margin class), and a sync failure message that mentioned `docs/runbook.md`, which Lightning turned into a link to an outside website. The message now names runbook entries instead (RB-012, asserted in `SupportDrillsTest`).
+
+**Diagram.** The README uses a Mermaid diagram so it stays text, is diffable and renders on GitHub without an image file.
