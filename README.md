@@ -30,7 +30,7 @@ Only finished work is marked Done. Everything else is planned and may change.
 | 1    | Data model, permission sets, synthetic seed data                 | Done    |
 | 2    | Intake screen flow and reservation service with row locking      | Done    |
 | 3    | Visualforce checkout page                                        | Done    |
-| 4    | Lightning Web Component item search and reserve                  | Planned |
+| 4    | Lightning Web Component item search and reserve                  | Done    |
 | 5    | Recall callout through the relay contract                        | Planned |
 | 6    | GitHub Actions pipeline with scratch org tests                   | Planned |
 | 7    | Recall matching, human review, safety hold, borrower tasks       | Planned |
@@ -71,3 +71,5 @@ Every number here comes from a command that was run. The command is listed besid
 | 2026-12-17 | Bulk reservation in one Apex call        | 200 of 200 reserved with 1 SOQL query and 3 DML statements (savepoint, insert, update)                        | `ReservationServiceTest.reserves200ItemsInOneBulkCall`                                                                          |
 | 2026-12-17 | Concurrent reservations of the same item | 10 rounds of 25 parallel requests (250 total): every round had exactly one 201, 24 409s and one Reserved loan | `node scripts/concurrency/reserve-race.mjs --rounds 10 --concurrency 25` (output in `docs/results/concurrency-2026-12-17.json`) |
 | 2026-12-17 | Apex tests after checkpoint 3            | 39 run, 39 passed, 88% coverage of the test run                                                               | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
+| 2026-12-17 | Apex tests after checkpoint 4            | 44 run, 44 passed, 93% coverage of the test run                                                               | `sf apex run test --test-level RunLocalTests --code-coverage`                                                                   |
+| 2026-12-17 | LWC Jest tests after checkpoint 4        | 16 passed in 2 suites, 98.94% line coverage, axe-core checks pass                                             | `npx sfdx-lwc-jest -- --coverage`                                                                                               |

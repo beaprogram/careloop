@@ -1,0 +1,161 @@
+<template>
+  <lightning-card
+    title="Find and reserve equipment"
+    icon-name="standard:product_item"
+  >
+    <div class="slds-p-horizontal_medium">
+      <p class="slds-text-body_small slds-m-bottom_small">
+        Demo only. Fictional program and synthetic data.
+      </p>
+      <div class="slds-grid slds-gutters slds-wrap">
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-3">
+          <lightning-input
+            type="search"
+            label="Search by asset tag or model"
+            value={searchTerm}
+            onchange={handleTermChange}
+            data-id="term"
+          ></lightning-input>
+        </div>
+        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+          <lightning-combobox
+            label="Category"
+            value={category}
+            options={categoryOptions}
+            onchange={handleCategoryChange}
+            data-id="category"
+          ></lightning-combobox>
+        </div>
+      </div>
+
+      <div class="slds-assistive-text" aria-live="polite" data-id="announcer">
+        {announcement}
+      </div>
+
+      <template lwc:if={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-top_small"
+          role="alert"
+          data-id="error"
+        >
+          {errorMessage}
+        </div>
+      </template>
+      <template lwc:if={successMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_offline slds-m-top_small"
+          role="status"
+          data-id="success"
+        >
+          {successMessage}
+        </div>
+      </template>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading items"
+          size="small"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasItems}>
+        <table
+          class="slds-table slds-table_bordered slds-table_cell-buffer slds-m-top_small"
+          data-id="results"
+        >
+          <caption class="slds-assistive-text">
+            Available items
+          </caption>
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th scope="col">Asset tag</th>
+              <th scope="col">Model</th>
+              <th scope="col">Category</th>
+              <th scope="col">Serial number</th>
+              <th scope="col">
+                <span class="slds-assistive-text">Action</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={items} for:item="item">
+              <tr key={item.id}>
+                <th scope="row">{item.assetTag}</th>
+                <td>{item.modelName}</td>
+                <td>{item.category}</td>
+                <td>{item.serialNumber}</td>
+                <td>
+                  <button
+                    class="slds-button slds-button_neutral"
+                    data-item-id={item.id}
+                    aria-label={item.reserveLabel}
+                    onclick={handleSelect}
+                  >
+                    Reserve
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </template>
+      <template lwc:elseif={showEmpty}>
+        <p class="slds-m-top_small" data-id="empty">
+          No available items match your search.
+        </p>
+      </template>
+
+      <template lwc:if={selectedItem}>
+        <section
+          class="slds-box slds-m-top_medium"
+          role="region"
+          aria-labelledby="reserve-heading"
+          onkeydown={handlePanelKeydown}
+          data-id="panel"
+        >
+          <h2
+            id="reserve-heading"
+            class="slds-text-heading_small"
+            tabindex="-1"
+            data-id="panel-heading"
+          >
+            Reserve {selectedItem.assetTag} ({selectedItem.modelName})
+          </h2>
+          <lightning-record-picker
+            label="Borrower"
+            object-api-name="Contact"
+            placeholder="Search borrowers"
+            onchange={handleBorrowerChange}
+            data-id="borrower"
+            required
+          ></lightning-record-picker>
+          <lightning-input
+            type="date"
+            label="Due date"
+            value={dueDate}
+            onchange={handleDueDateChange}
+            data-id="due-date"
+          ></lightning-input>
+          <div class="slds-m-top_small">
+            <lightning-button
+              variant="brand"
+              label="Confirm reservation"
+              onclick={handleConfirm}
+              disabled={confirmDisabled}
+              data-id="confirm"
+            ></lightning-button>
+            <lightning-button
+              class="slds-m-left_x-small"
+              label="Cancel"
+              onclick={closePanel}
+              data-id="cancel"
+            ></lightning-button>
+          </div>
+          <p class="slds-text-body_small slds-m-top_x-small">
+            Press Escape to cancel.
+          </p>
+        </section>
+      </template>
+    </div>
+  </lightning-card>
+</template>

@@ -11,7 +11,8 @@
     <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
     <label>CareLoop</label>
     <navType>Standard</navType>
-    <tabs>standard-Contact</tabs><tabs>Equipment_Item__c</tabs><tabs
-  >Equipment_Model__c</tabs><tabs>Loan__c</tabs><tabs>LoanCheckout</tabs>
+    <tabs>Item_Search</tabs><tabs>standard-Contact</tabs><tabs
+  >Equipment_Item__c</tabs><tabs>Equipment_Model__c</tabs><tabs
+  >Loan__c</tabs><tabs>LoanCheckout</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>
