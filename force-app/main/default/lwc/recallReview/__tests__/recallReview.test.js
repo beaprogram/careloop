@@ -3,6 +3,7 @@ import RecallReview from "c/recallReview";
 import getPendingMatches from "@salesforce/apex/RecallReviewController.getPendingMatches";
 import confirmMatch from "@salesforce/apex/RecallReviewController.confirmMatch";
 import rejectMatch from "@salesforce/apex/RecallReviewController.rejectMatch";
+import checkSerialNumbers from "@salesforce/apex/RecallReviewController.checkSerialNumbers";
 
 jest.mock(
   "@salesforce/apex/RecallReviewController.getPendingMatches",
@@ -20,6 +21,14 @@ jest.mock(
 );
 jest.mock(
   "@salesforce/apex/RecallReviewController.rejectMatch",
+  () => ({ default: jest.fn() }),
+  {
+    virtual: true
+  }
+);
+
+jest.mock(
+  "@salesforce/apex/RecallReviewController.checkSerialNumbers",
   () => ({ default: jest.fn() }),
   {
     virtual: true
@@ -269,5 +278,65 @@ describe("c-recall-review", () => {
     await expect(element).toBeAccessible();
     await openFirst(element);
     await expect(element).toBeAccessible();
+  });
+
+  it("checks serial numbers from the notice against the fleet", async () => {
+    checkSerialNumbers.mockResolvedValue([
+      {
+        serial: "SYN-AAAAA-000001",
+        found: true,
+        assetTag: "HX-000001",
+        modelName: "Medline Bariatric Rollator",
+        status: "Retired"
+      },
+      { serial: "NOPE", found: false }
+    ]);
+    const element = await render();
+    await openFirst(element);
+    expect($(element, "check-serials").disabled).toBe(true);
+    $(element, "serials").dispatchEvent(
+      new CustomEvent("change", { detail: { value: "SYN-AAAAA-000001, NOPE" } })
+    );
+    await flushPromises();
+    $(element, "check-serials").click();
+    await flushPromises();
+    expect(checkSerialNumbers).toHaveBeenCalledWith({
+      serialText: "SYN-AAAAA-000001, NOPE"
+    });
+    const items = $(element, "serial-hits").querySelectorAll("li");
+    expect(items[0].textContent).toBe(
+      "SYN-AAAAA-000001: HX-000001, Medline Bariatric Rollator, Retired"
+    );
+    expect(items[1].textContent).toBe("NOPE: not in our fleet");
+    expect($(element, "serial-summary").textContent).toBe(
+      "1 of 2 serial number results are items in our fleet."
+    );
+    expect($(element, "announcer").textContent).toBe(
+      "1 of 2 serial number results are items in our fleet."
+    );
+  });
+
+  it("shows the server message when the serial check is refused", async () => {
+    checkSerialNumbers.mockRejectedValue({
+      body: { message: "Check at most 50 serial numbers at a time." }
+    });
+    const element = await render();
+    await openFirst(element);
+    $(element, "serials").dispatchEvent(
+      new CustomEvent("change", { detail: { value: "A B C" } })
+    );
+    await flushPromises();
+    $(element, "check-serials").click();
+    await flushPromises();
+    expect($(element, "error").textContent).toContain("at most 50");
+    expect($(element, "serial-hits")).toBeNull();
+  });
+
+  it("ignores the serial check button while it is disabled", async () => {
+    const element = await render();
+    await openFirst(element);
+    $(element, "check-serials").click();
+    await flushPromises();
+    expect(checkSerialNumbers).not.toHaveBeenCalled();
   });
 });

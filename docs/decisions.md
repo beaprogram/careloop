@@ -144,3 +144,13 @@ One **Checkout** tab hosts `checkoutRouter`, which asks Apex for `FeatureManagem
 ## D-032: Printable agreement as a Visualforce PDF
 
 `LoanAgreementPdf` uses `renderAs="pdf"` with the Loan standard controller and a small extension. Rendering a PDF is one of the remaining good uses of Visualforce, so it stays Visualforce after the checkout migration. The terms are invented demo text with a clear "not a legal document" banner. The query runs in user mode; a user without access sees "Loan not found, or you do not have access to it."
+
+## D-033: Data volume and query tuning
+
+**Volume.** 170,000 synthetic records (20,000 borrowers, 50,000 retired items, 100,000 returned loans) were loaded with Bulk API 2.0 upserts. That used about 66% of the scratch org's 500 MB, leaving room for later work. History items are Retired and history loans are Returned, so the staff screens and the reminder flow behave as before.
+
+**Repeatable loads.** Each object is upserted on an external ID. Loans got a new `Source_Id__c` (unique external ID) for this. Running the loan load a second time updated all 100,000 rows and created none.
+
+**Serial numbers.** Recall notices can list serial numbers, so looking an item up by serial must stay fast. Before tuning, `WHERE Serial_Number__c = ...` was a TableScan over 50,032 items (relative cost 0.677). Marking `Serial_Number__c` as an External ID makes Salesforce index it; the same query became an Index lookup (relative cost 0.000133). It is not marked unique: serial numbers are only unique per manufacturer. The index is used by a new read-only "Check serial numbers" step in the recall review panel.
+
+**Accepted for now.** The reminder flow's `Status__c = 'On Loan'` filter is still a TableScan over 100,015 loans (relative cost 0.677, below the optimizer's limit of 1). A picklist cannot get a custom index from metadata; it needs a Salesforce Support request. The flow runs once a day, so this is accepted at this volume. At ten times the volume, the options are a Support index on `Status__c`, or archiving returned loans.

@@ -142,6 +142,35 @@
               </span>
             </template>
           </p>
+          <div
+            class="slds-box slds-box_x-small slds-m-vertical_small"
+            data-id="serial-check"
+          >
+            <lightning-textarea
+              label="Serial numbers from the official notice (optional)"
+              field-level-help="Separate with commas, spaces or new lines. At most 50. This only reads items; it changes nothing."
+              value={serialText}
+              onchange={handleSerialChange}
+              data-id="serials"
+            ></lightning-textarea>
+            <lightning-button
+              class="slds-m-top_x-small"
+              label="Check serial numbers"
+              onclick={handleCheckSerials}
+              disabled={serialCheckDisabled}
+              data-id="check-serials"
+            ></lightning-button>
+            <template lwc:if={serialHits}>
+              <p class="slds-m-top_x-small" data-id="serial-summary">
+                {serialSummary}
+              </p>
+              <ul class="slds-list_dotted" data-id="serial-hits">
+                <template for:each={serialHits} for:item="hit">
+                  <li key={hit.key}>{hit.text}</li>
+                </template>
+              </ul>
+            </template>
+          </div>
           <lightning-textarea
             label="Review notes"
             value={notes}

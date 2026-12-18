@@ -2,6 +2,7 @@ import { LightningElement } from "lwc";
 import getPendingMatches from "@salesforce/apex/RecallReviewController.getPendingMatches";
 import confirmMatch from "@salesforce/apex/RecallReviewController.confirmMatch";
 import rejectMatch from "@salesforce/apex/RecallReviewController.rejectMatch";
+import checkSerialNumbers from "@salesforce/apex/RecallReviewController.checkSerialNumbers";
 import { reduceErrors } from "c/errorUtils";
 
 /**
@@ -22,6 +23,9 @@ export default class RecallReview extends LightningElement {
   checkedNotice = false;
   isSaving = false;
   lastSelectedId;
+  serialText = "";
+  serialHits;
+  isCheckingSerials = false;
 
   connectedCallback() {
     this.load();
@@ -86,6 +90,8 @@ export default class RecallReview extends LightningElement {
     this.lastSelectedId = id;
     this.notes = "";
     this.checkedNotice = false;
+    this.serialText = "";
+    this.serialHits = undefined;
     this.successMessage = undefined;
     Promise.resolve().then(() => {
       const heading = this.template.querySelector('[data-id="panel-heading"]');
@@ -113,6 +119,51 @@ export default class RecallReview extends LightningElement {
         button.focus();
       }
     });
+  }
+
+  get serialCheckDisabled() {
+    return (
+      this.isCheckingSerials ||
+      !this.serialText ||
+      this.serialText.trim().length === 0
+    );
+  }
+
+  get serialSummary() {
+    if (!this.serialHits) {
+      return "";
+    }
+    const found = this.serialHits.filter((h) => h.found).length;
+    return `${found} of ${this.serialHits.length} serial number results are items in our fleet.`;
+  }
+
+  handleSerialChange(event) {
+    this.serialText = event.detail.value;
+  }
+
+  async handleCheckSerials() {
+    if (this.serialCheckDisabled) {
+      return;
+    }
+    this.isCheckingSerials = true;
+    this.errorMessage = undefined;
+    try {
+      const hits = await checkSerialNumbers({ serialText: this.serialText });
+      this.serialHits = hits.map((h, index) => ({
+        ...h,
+        key: `s${index}`,
+        text: h.found
+          ? `${h.serial}: ${h.assetTag}, ${h.modelName}, ${h.status}`
+          : `${h.serial}: not in our fleet`
+      }));
+      this.announcement = this.serialSummary;
+    } catch (error) {
+      this.serialHits = undefined;
+      this.errorMessage = reduceErrors(error).join(" ");
+      this.announcement = this.errorMessage;
+    } finally {
+      this.isCheckingSerials = false;
+    }
   }
 
   handleNotesChange(event) {

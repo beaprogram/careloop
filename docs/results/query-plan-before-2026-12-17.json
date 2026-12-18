@@ -1,0 +1,152 @@
+{
+  "label": "before: Serial_Number__c not indexed",
+  "org": "careloop-dev",
+  "date": "2026-12-18",
+  "api": "v68.0",
+  "results": [
+    {
+      "name": "Item by serial number (recall lookup)",
+      "soql": "SELECT Id, Asset_Tag__c, Status__c FROM Equipment_Item__c WHERE Serial_Number__c = '<serial>'",
+      "rows": 1,
+      "medianMs": 115,
+      "chosenPlan": {
+        "leadingOperationType": "TableScan",
+        "relativeCost": 0.6774935038976614,
+        "cardinality": 250,
+        "sobjectCardinality": 50032,
+        "fields": [],
+        "notes": [
+          "Not considering filter for optimization because unindexed",
+          "Not considering filter for optimization because unindexed"
+        ]
+      },
+      "allPlans": [
+        {
+          "leadingOperationType": "TableScan",
+          "relativeCost": 0.6774935038976614,
+          "cardinality": 250,
+          "sobjectCardinality": 50032,
+          "fields": [],
+          "notes": [
+            "Not considering filter for optimization because unindexed",
+            "Not considering filter for optimization because unindexed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Item by asset tag (control: unique external ID)",
+      "soql": "SELECT Id, Status__c FROM Equipment_Item__c WHERE Asset_Tag__c = 'HX-025000'",
+      "rows": 1,
+      "medianMs": 66,
+      "chosenPlan": {
+        "leadingOperationType": "Index",
+        "relativeCost": 0.00013326226012793177,
+        "cardinality": 1,
+        "sobjectCardinality": 50032,
+        "fields": ["Asset_Tag__c"],
+        "notes": ["Not considering filter for optimization because unindexed"]
+      },
+      "allPlans": [
+        {
+          "leadingOperationType": "Index",
+          "relativeCost": 0.00013326226012793177,
+          "cardinality": 1,
+          "sobjectCardinality": 50032,
+          "fields": ["Asset_Tag__c"],
+          "notes": ["Not considering filter for optimization because unindexed"]
+        },
+        {
+          "leadingOperationType": "TableScan",
+          "relativeCost": 0.6667099740155906,
+          "cardinality": 1,
+          "sobjectCardinality": 50032,
+          "fields": [],
+          "notes": ["Not considering filter for optimization because unindexed"]
+        }
+      ]
+    },
+    {
+      "name": "Loan history of one borrower (control: lookup)",
+      "soql": "SELECT Id, Name, Status__c FROM Loan__c WHERE Borrower__r.Borrower_Key__c = 'HIST-B-00042'",
+      "rows": 4,
+      "medianMs": 65,
+      "chosenPlan": {
+        "leadingOperationType": "Index",
+        "relativeCost": 0.0003332222592469177,
+        "cardinality": 1,
+        "sobjectCardinality": 20012,
+        "fields": ["Borrower_Key__c"],
+        "notes": [
+          "Not considering filter for optimization because unindexed",
+          "Not considering filter for optimization because unindexed"
+        ]
+      },
+      "allPlans": [
+        {
+          "leadingOperationType": "Index",
+          "relativeCost": 0.0003332222592469177,
+          "cardinality": 1,
+          "sobjectCardinality": 20012,
+          "fields": ["Borrower_Key__c"],
+          "notes": [
+            "Not considering filter for optimization because unindexed",
+            "Not considering filter for optimization because unindexed"
+          ]
+        },
+        {
+          "leadingOperationType": "TableScan",
+          "relativeCost": 0.8335249042145594,
+          "cardinality": 1,
+          "sobjectCardinality": 20012,
+          "fields": [],
+          "notes": [
+            "Not considering filter for optimization because unindexed",
+            "Not considering filter for optimization because unindexed"
+          ]
+        },
+        {
+          "leadingOperationType": "TableScan",
+          "relativeCost": 2.8331916949943343,
+          "cardinality": 100015,
+          "sobjectCardinality": 100015,
+          "fields": [],
+          "notes": [
+            "Not considering filter for optimization because unindexed",
+            "Not considering filter for optimization because unindexed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Open loans for the reminder flow",
+      "soql": "SELECT Id, Due_Date__c FROM Loan__c WHERE Status__c = 'On Loan'",
+      "rows": 10,
+      "medianMs": 149,
+      "chosenPlan": {
+        "leadingOperationType": "TableScan",
+        "relativeCost": 0.6774645070985803,
+        "cardinality": 500,
+        "sobjectCardinality": 100015,
+        "fields": [],
+        "notes": [
+          "Not considering filter for optimization because unindexed",
+          "Not considering filter for optimization because unindexed"
+        ]
+      },
+      "allPlans": [
+        {
+          "leadingOperationType": "TableScan",
+          "relativeCost": 0.6774645070985803,
+          "cardinality": 500,
+          "sobjectCardinality": 100015,
+          "fields": [],
+          "notes": [
+            "Not considering filter for optimization because unindexed",
+            "Not considering filter for optimization because unindexed"
+          ]
+        }
+      ]
+    }
+  ]
+}
