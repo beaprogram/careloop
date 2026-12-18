@@ -168,3 +168,9 @@ Four deliberate drills (relay failure, flow fault, missing permission, slow look
 **Two fixes found while capturing.** A missing space before the "Open it in a new tab" link (LWC templates drop the whitespace between text and an element; fixed with a margin class), and a sync failure message that mentioned `docs/runbook.md`, which Lightning turned into a link to an outside website. The message now names runbook entries instead (RB-012, asserted in `SupportDrillsTest`).
 
 **Diagram.** The README uses a Mermaid diagram so it stays text, is diffable and renders on GitHub without an image file.
+
+## D-036: Scratch orgs in CI with an External Client App
+
+The CI job logs in to the Dev Hub with the JWT bearer flow through the `careloop-ci` External Client App. The first GitHub run failed at `sf org create scratch` with error C-1016 ("problem while attempting to configure and approve the Connected App for your org"). The Salesforce CLI source (`@salesforce/core`, `scratchOrgInfoGenerator.js` and `scratchOrgInfoApi.js`) shows why: when the Dev Hub login has a client ID and a private key, the CLI asks the scratch org signup to install that same client app in the new org and then logs in to the new org with JWT. The signup cannot do that with an External Client App.
+
+The CLI reads `SF_SCRATCH_SIGNUP_CONNECTED_APP`. When it is set, the signup uses that app and the CLI logs in to the new scratch org with the signup's one-time auth code instead of JWT. The job sets it to `PlatformCLI`, the CLI's own built-in app. The Dev Hub login stays on the External Client App, no Connected App is created in the Dev Hub, and no extra secret is needed. Option not taken: creating a Connected App in the Dev Hub only for scratch orgs, which the project rules avoid.

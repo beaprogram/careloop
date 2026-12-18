@@ -93,6 +93,11 @@ jobs:
           sf org login jwt --client-id "$SF_DEVHUB_CLIENT_ID" --jwt-key-file "$RUNNER_TEMP/devhub.key" --username "$SF_DEVHUB_USERNAME" --alias devhub --set-default-dev-hub
           rm -f "$RUNNER_TEMP/devhub.key"
       - name: Create scratch org (expires in 1 day even if deletion fails)
+        env:
+          # With a JWT Dev Hub login the CLI asks the signup to install the Dev Hub's own
+          # client app in the new org, which fails for an External Client App (C-1016).
+          # Use the CLI's built-in app for the scratch org instead (docs/decisions.md D-036).
+          SF_SCRATCH_SIGNUP_CONNECTED_APP: PlatformCLI
         run: sf org create scratch --definition-file config/project-scratch-def.json --alias "$SCRATCH_ALIAS" --set-default --duration-days 1 --wait 15
       - name: Deploy force-app
         run: sf project deploy start --source-dir force-app --wait 30

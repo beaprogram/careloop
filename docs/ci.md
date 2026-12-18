@@ -31,4 +31,6 @@ These steps create credentials, so they are done by the project owner, not by au
 3. In GitHub, add three repository secrets: `SF_DEVHUB_CLIENT_ID` (the app's consumer key), `SF_DEVHUB_USERNAME` (the Dev Hub username) and `SF_DEVHUB_JWT_KEY` (the full contents of `devhub.key`).
 4. Open a pull request and check that all three jobs pass and that the scratch org is gone afterwards (`sf org list` in the Dev Hub).
 
+The scratch org itself is logged in through the CLI's built-in app (`SF_SCRATCH_SIGNUP_CONNECTED_APP: PlatformCLI` in the workflow), because a scratch org signup cannot install an External Client App (error C-1016, docs/decisions.md D-036).
+
 The username and password OAuth flow is never used.
