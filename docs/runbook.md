@@ -205,7 +205,7 @@ The JSON has a separate `setup` array with one entry per `@TestSetup` method (8 
 
 ### Fix
 
-Report both numbers. The deploy-and-test script now prints the test method count, the setup method count and how many tests come from `experiments/`. Results rows written before this was noticed use the CLI's `testsRan` number; that is stated in the README.
+Report both numbers. The deploy-and-test script now prints the test method count, the setup method count and how many tests come from `experiments/`. Results rows written before this was noticed use the CLI's `testsRan` number; that is stated in docs/results.md.
 
 ### Verify
 
