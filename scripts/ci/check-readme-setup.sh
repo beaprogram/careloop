@@ -33,7 +33,7 @@ run_apex() {
     return
   fi
   # Only the scripts' own summary lines, not the whole debug log.
-  jq -r '.result.logs // ""' "$out" | grep -E 'USER_DEBUG.*(CARELOOP|Seed|seed)' | sed -E 's/.*\|DEBUG\|//; s/.*\|(WARN|ERROR)\|//' || true
+  jq -r '.result.logs // ""' "$out" | grep -E 'USER_DEBUG.*(CARELOOP|Seed|seed)' | sed -E 's/.*\|USER_DEBUG\|\[[0-9]+\]\|[A-Z]+\|//' || true
 }
 
 count() {
