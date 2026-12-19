@@ -117,7 +117,7 @@ Code Analyzer flags the Boolean `checkedOfficialNotice` parameter (AvoidBooleanM
 
 `RecallSyncJob` is a Queueable with callouts that fetches one relay page per job and chains the next page, up to 40 pages per run. One `Integration_Log__c` row per run carries the correlation ID, cursor, attempt count, records processed, error category, HTTP status and next attempt time. Timeout, Rate Limited and Server Error are retried with `AsyncOptions.MinimumQueueableDelayInMinutes`: the relay's Retry-After rounded up to whole minutes when present, otherwise 1, 2, 4 minutes, always between 1 and 10 (the platform maximum). After `Loan_Policy__mdt.Max_Callout_Attempts__c` attempts (3) the log becomes "Needs Attention" and nothing more is queued. Configuration, Client Error and Parse Error go straight to "Needs Attention" because waiting will not fix them. A Transaction Finalizer marks the log "Needs Attention" if the job dies with an unhandled exception, so a log can never be stuck in "Queued". Only one run is active at a time, and a late duplicate job for a finished run does nothing. A retried page is harmless because notices are upserted on NID (D-019).
 
-Apex tests cannot chain one Queueable from another, so inside a running test job the next job's delay is recorded in a test-visible list instead of being enqueued. Each attempt is tested as its own job run. The real chain was run in careloop-dev (README Results).
+Apex tests cannot chain one Queueable from another, so inside a running test job the next job's delay is recorded in a test-visible list instead of being enqueued. Each attempt is tested as its own job run. The real chain was run in careloop-dev (docs/results.md).
 
 ## D-028: Inbound inspection API
 
