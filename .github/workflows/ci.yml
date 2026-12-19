@@ -120,6 +120,9 @@ jobs:
         # test method in force-app ran and passed (docs/runbook.md RB-015, RB-016).
         timeout-minutes: 40
         run: scripts/ci/run-apex-tests.sh "$SCRATCH_ALIAS"
+      - name: README setup steps (permission sets, seed data, demo notices)
+        # After the Apex tests, so the seed data cannot affect them.
+        run: scripts/ci/check-readme-setup.sh "$SCRATCH_ALIAS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

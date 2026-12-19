@@ -1,6 +1,6 @@
 # CareLoop
 
-A Salesforce equipment-lending app that turns live Canadian recall data into reviewed, trackable safety actions.
+A Salesforce equipment-lending app that turns Government of Canada recall data into reviewed, trackable safety actions.
 
 > **Demo project.** CareLoop is a personal learning and portfolio project. It runs a fictional community lending program and uses synthetic data only. It is not a source of safety advice. For any product recall, always read the official notice from the Government of Canada.
 >
@@ -12,7 +12,7 @@ CareLoop helps staff of a fictional program lend home-recovery equipment such as
 
 Its main feature is a safety loop:
 
-1. Read public Government of Canada recall data for medical devices, through a small relay service.
+1. Read public Government of Canada recall data for medical devices, through a small relay service. The relay is not hosted yet, so in this demo Salesforce loads saved relay output instead of calling it (see [Limitations](#limitations)).
 2. Find equipment that might be affected and show why it might match.
 3. Ask a staff member to review each possible match against the official notice.
 4. Only after a person confirms, place the items on safety hold, cancel open reservations and create a follow-up task for each borrower.
@@ -69,8 +69,8 @@ flowchart LR
 ```
 
 - **Salesforce:** custom objects, Apex services and selectors (one trigger per object), Flow, Lightning Web Components, a Visualforce page and a printable PDF. Every class declares its sharing and every query and DML statement declares its access mode.
-- **recall-relay:** a small Spring Boot service that downloads the recall feed, keeps medical device notices and returns small pages of changes to Salesforce. Apex cannot download and parse the 16 MB feed itself (measured below). See [docs/relay-why.md](docs/relay-why.md) and [docs/relay-contract.md](docs/relay-contract.md).
-- **CI:** a GitHub Actions workflow with static analysis, Jest, the relay tests and a scratch org job on pull requests. All three jobs passed on GitHub on 2026-12-18 (run 7). The Apex step passes only when a finished result shows every expected test ran and passed, and it retries once only if the test run stalls ([docs/ci.md](docs/ci.md)).
+- **recall-relay:** a small Spring Boot service that downloads the recall feed, keeps medical device notices and returns small pages of changes to Salesforce. Apex cannot download and parse the 16 MB feed itself (measured below). The relay is not hosted anywhere: it has only run on a local machine. See [docs/relay-why.md](docs/relay-why.md) and [docs/relay-contract.md](docs/relay-contract.md).
+- **CI:** a GitHub Actions workflow with static analysis, Jest, the relay tests and a scratch org job on pull requests. All three jobs passed on GitHub on 2026-12-18 (runs 7, 8 and 9). The Apex step passes only when a finished result shows every expected test ran and passed, and it retries once only if the test run stalls ([docs/ci.md](docs/ci.md)).
 
 Design decisions are in [docs/decisions.md](docs/decisions.md).
 
@@ -108,28 +108,28 @@ Full table with commands in [Results](#results).
 - 15 real recall notices produced 8 suggested matches: 5 correct at score 100 and 3 weak ones at score 40 for a reviewer to reject.
 - 100,000 loans loaded twice with Bulk API 2.0: the second run updated 100,000 and created 0.
 - Serial number lookup among 50,032 items went from a TableScan (relative cost 0.677) to an index lookup (relative cost 0.000133).
-- After checkpoint 11: 115 Apex test methods passed with 93% coverage, 48 Jest tests passed, 15 relay tests passed.
+- Latest CI run on GitHub (run 9, 2026-12-18): 112 of 112 Apex test methods in force-app ran and passed with 95% org-wide coverage; 48 Jest tests and 15 relay tests passed; the README setup steps worked in a new scratch org.
 
 ## Project status
 
 Only finished work with passing tests is marked Done. Everything else says what is missing.
 
-| Step | Work                                                             | Status                                                                                                                  |
-| ---- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 0a   | Salesforce DX project and Git repository                         | Done                                                                                                                    |
-| 0b   | First scratch org                                                | Done                                                                                                                    |
-| 1    | Data model, permission sets, synthetic seed data                 | Done                                                                                                                    |
-| 2    | Intake screen flow and reservation service with row locking      | Done                                                                                                                    |
-| 3    | Visualforce checkout page                                        | Done                                                                                                                    |
-| 4    | Lightning Web Component item search and reserve                  | Done                                                                                                                    |
-| 5    | Recall callout through the relay contract                        | Done                                                                                                                    |
-| 6    | GitHub Actions pipeline with scratch org tests                   | Done. Run 7 on GitHub passed all three jobs; all 112 Apex test methods and 12 setup methods ran and passed (docs/ci.md) |
-| 7    | Recall matching, human review, safety hold, borrower tasks       | Done                                                                                                                    |
-| 8    | Relay failure handling, retries, inbound inspection API          | Done                                                                                                                    |
-| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Done                                                                                                                    |
-| 10   | Bulk API 2.0 load and query tuning                               | Done                                                                                                                    |
-| 11   | Support drills and runbook                                       | Done                                                                                                                    |
-| 12   | Architecture diagram, screenshots, measured results, demo script | Done                                                                                                                    |
+| Step | Work                                                             | Status                                                                                                                            |
+| ---- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 0a   | Salesforce DX project and Git repository                         | Done                                                                                                                              |
+| 0b   | First scratch org                                                | Done                                                                                                                              |
+| 1    | Data model, permission sets, synthetic seed data                 | Done                                                                                                                              |
+| 2    | Intake screen flow and reservation service with row locking      | Done                                                                                                                              |
+| 3    | Visualforce checkout page                                        | Done                                                                                                                              |
+| 4    | Lightning Web Component item search and reserve                  | Done                                                                                                                              |
+| 5    | Recall callout through the relay contract                        | Done                                                                                                                              |
+| 6    | GitHub Actions pipeline with scratch org tests                   | Done. Runs 7, 8 and 9 on GitHub passed all three jobs; all 112 Apex test methods and 12 setup methods ran and passed (docs/ci.md) |
+| 7    | Recall matching, human review, safety hold, borrower tasks       | Done                                                                                                                              |
+| 8    | Relay failure handling, retries, inbound inspection API          | Done                                                                                                                              |
+| 9    | Overdue and inspection flows, Visualforce to LWC migration       | Done                                                                                                                              |
+| 10   | Bulk API 2.0 load and query tuning                               | Done                                                                                                                              |
+| 11   | Support drills and runbook                                       | Done                                                                                                                              |
+| 12   | Architecture diagram, screenshots, measured results, demo script | Done                                                                                                                              |
 
 ## Data source
 
@@ -148,7 +148,7 @@ All people in this project are synthetic. CareLoop stores no diagnosis, health c
 
 - **Demo only.** CareLoop is not a source of safety advice. Matches are text guesses, and every notice links to its official page.
 - **Matching is text only.** It scores manufacturer, model name and category words. It does not read serial or lot ranges from notices; the reviewer can paste serial numbers to check them.
-- **No live relay in Salesforce yet.** The relay runs on this machine, and Salesforce cannot call `localhost`. Salesforce tests use a mock, and the demo notices are real relay output saved as a static resource (docs/blocked.md B-001, B-002).
+- **The relay is not hosted, and the live callout was tested only with mocks.** recall-relay has only run on a local machine, where it read the live feed (see Results). Salesforce cannot call `localhost`, so Salesforce has never made a successful call to the relay. The Apex callout code (`RecallRelayClient`, `RecallSyncJob`) is tested with `RecallRelayMock`, an `HttpCalloutMock`. The real sync runs in careloop-dev, with no relay set up, failed at the missing credential (docs/runbook.md RB-007). The demo notices are real relay output saved as a static resource and loaded without a callout (docs/blocked.md B-001, B-002).
 - **Integration user.** The inspections API was tested with the integration permission set in Apex tests and over HTTP as an admin, not yet with a dedicated API-only user (docs/blocked.md B-005).
 - **Open loans query.** The daily reminder flow's query is a TableScan over 100,015 loans. Accepted at this volume (docs/decisions.md D-033).
 - **CI test stalls.** Twice on 2026-12-18 (runs 3 and 5) the Apex test run in a new CI scratch org stopped making progress. The cause is not known. The CI step records a stall report and retries once, only for a stall, and a second stall fails the job (docs/decisions.md D-037).
@@ -156,10 +156,11 @@ All people in this project are synthetic. CareLoop stores no diagnosis, health c
 
 ## Run it yourself
 
-You need the Salesforce CLI, a Dev Hub org, Node.js and (for the relay) Java 21 and Maven.
+You need the Salesforce CLI, a Dev Hub org (an org with Dev Hub enabled), Node.js and (for the relay) Java 21 and Maven.
 
 ```sh
 npm install
+sf org login web --set-default-dev-hub --alias devhub
 sf org create scratch --definition-file config/project-scratch-def.json --alias careloop-dev --set-default --duration-days 7
 sf project deploy start --source-dir force-app
 sf org assign permset --name CareLoop_Admin --name CareLoop_Staff --name CareLoop_Safety_Reviewer
@@ -170,7 +171,7 @@ npm run test:unit:coverage
 sf org open --path lightning/app/c__CareLoop
 ```
 
-To try the new checkout, also assign `CareLoop_LWC_Checkout_Pilot`. The relay has its own instructions in [recall-relay/README.md](recall-relay/README.md). Support procedures are in [docs/runbook.md](docs/runbook.md).
+On every pull request, CI runs the permission set, seed and demo notice steps above in a new scratch org and checks the record counts (`scripts/ci/check-readme-setup.sh`). To try the new checkout, also assign `CareLoop_LWC_Checkout_Pilot`. The relay has its own instructions in [recall-relay/README.md](recall-relay/README.md). Support procedures are in [docs/runbook.md](docs/runbook.md).
 
 ## Results
 
@@ -227,7 +228,10 @@ Every number here comes from a command that was run. The command is listed besid
 | 2026-12-18 | Apex tests rerun from main at 04:30 UTC                    | 1 of 115 methods failed: a time zone bug in the test only (docs/runbook.md RB-013). After the fix: 115 test methods passed plus 12 @TestSetup methods (CLI: 127 run, 127 passed), 93% org-wide coverage                                                                                                                                                                                                                                                                                                           | `sf apex run test --test-level RunLocalTests --code-coverage --result-format json`                                                                                           |
 | 2026-12-18 | Jest and relay tests rerun from main                       | Jest: 48 passed in 5 suites, 99.09% line coverage. recall-relay: 15 passed                                                                                                                                                                                                                                                                                                                                                                                                                                        | `npx sfdx-lwc-jest -- --coverage`, `mvn -q -B test` in `recall-relay/`                                                                                                       |
 | 2026-12-18 | GitHub Actions on pull request #1 (private repo)           | Run 4 of the first 4 passed all three jobs. Static: Prettier, ESLint, 48 Jest tests (98.84% line coverage), Code Analyzer 0 Critical or High (34 Moderate, 194 Low, 1 Info). Relay: 15 tests passed. Scratch org: JWT login, new 1-day scratch org, 176 components deployed, 112 test methods plus 12 @TestSetup methods passed (CLI: 124 run, 124 passed; experiments are not deployed in CI), 95% org-wide coverage, scratch org deleted. Runs 1 to 3 failed and led to D-036, RB-014 and the second RB-013 fix | GitHub Actions workflow `CI`, run 50239787663; `gh run view`; Apex result files from the run's `apex-results` artifact                                                       |
-| 2026-12-18 | Scratch orgs used by the CI runs                           | Runs 1 to 7: 1 signup failed (C-1016), 6 created and all 6 deleted by the workflow; 0 left over                                                                                                                                                                                                                                                                                                                                                                                                                   | `sf data query` on `ScratchOrgInfo` and `ActiveScratchOrg` in the Dev Hub                                                                                                    |
+| 2026-12-18 | Scratch orgs used by the CI runs                           | Runs 1 to 9: 1 signup failed (C-1016), 8 created and all 8 deleted by the workflow; 0 left over                                                                                                                                                                                                                                                                                                                                                                                                                   | `sf data query` on `ScratchOrgInfo` and `ActiveScratchOrg` in the Dev Hub                                                                                                    |
 | 2026-12-18 | GitHub Actions run 5 (false pass)                          | Static and relay jobs passed. The Apex step ran for 30 minutes, the CLI stopped waiting and exited 0 without results, and the job was marked as passed. Not counted as a pass; the scratch org was deleted with no result file. Fixed in runs 6 and 7 (docs/runbook.md RB-015). The logs of runs 1 to 4 were deleted because they showed the Dev Hub org ID and URL; the run records remain                                                                                                                       | GitHub Actions workflow `CI`, run 50240559708; `gh run view --log`; the `apex-results` artifact held only `test-run-id.txt`                                                  |
 | 2026-12-18 | GitHub Actions run 6 (new Apex step)                       | All three jobs passed. The test queue finished in 4 min 1 s, no stall, no retry; the checker found all 112 test methods and 12 @TestSetup methods passed. Coverage was not measured (0%) because the run was started without `--code-coverage`; not counted as a pass for coverage, fixed in run 7 (docs/runbook.md RB-015)                                                                                                                                                                                       | GitHub Actions workflow `CI`, run 50322830964; the run's `apex-results` artifact                                                                                             |
 | 2026-12-18 | GitHub Actions run 7                                       | All three jobs passed. Static: Prettier, ESLint, 48 Jest tests (98.84% line coverage), Code Analyzer 0 Critical or High (34 Moderate, 194 Low, 1 Info). Relay: 15 tests passed. Scratch org: 176 components deployed; the test queue finished in 27 s with no stall and no retry; 112 of 112 expected test methods and 12 of 12 @TestSetup methods ran and passed (CLI: 124 run, 124 passed), 95% org-wide coverage; scratch org deleted                                                                          | GitHub Actions workflow `CI`, run 50324776690; `gh run view --log`                                                                                                           |
+| 2026-12-18 | GitHub Actions run 8 (final commit of pull request #1)     | All three jobs passed with the same results as run 7: 48 Jest tests (98.84% line coverage), Code Analyzer 0 Critical or High (34 Moderate, 194 Low, 1 Info), 15 relay tests, 176 components deployed, 112 of 112 expected test methods and 12 of 12 @TestSetup methods passed (CLI: 124 run, 124 passed), 95% org-wide coverage, no stall and no retry; scratch org deleted                                                                                                                                       | GitHub Actions workflow `CI`, run 50325821267; `gh run view --log`                                                                                                           |
+| 2026-12-18 | GitHub Actions run 9 (pull request #2)                     | All three jobs passed with the same results as runs 7 and 8 (112 of 112 test methods, 12 of 12 @TestSetup methods, 95% org-wide coverage, no retry). New step, README setup steps in the new scratch org: 3 permission sets assigned; seed created 8 models, 12 borrowers, 32 items and 15 loans; 15 demo notices created 8 pending matches; running both scripts again changed no count; the CareLoop app exists                                                                                                 | GitHub Actions workflow `CI`, run 50413950309; `scripts/ci/check-readme-setup.sh`                                                                                            |
+| 2026-12-18 | Public links checked before publishing                     | 18 of 18 returned HTTP 200: the dataset and licence pages on open.canada.ca and the official notice page of each of the 15 demo notices. The relay README steps worked: build, start, 401 without the key, 200 with 5 notices once the feed loaded (34,551 read, 8,767 kept)                                                                                                                                                                                                                                      | `curl` on each URL; the commands in `recall-relay/README.md`                                                                                                                 |
