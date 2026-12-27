@@ -1,5 +1,7 @@
 # CareLoop
 
+[![CI](https://github.com/beaprogram/careloop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beaprogram/careloop/actions/workflows/ci.yml)
+
 A Salesforce equipment-lending app that turns Government of Canada recall data into reviewed, trackable safety actions.
 
 > **Demo project.** CareLoop is a personal learning and portfolio project. It runs a fictional community lending program and uses synthetic data only. It is not a source of safety advice. For any product recall, always read the official notice from the Government of Canada.
