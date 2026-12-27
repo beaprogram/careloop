@@ -23,7 +23,6 @@ sf limits api display --target-org careloop-dev --json | jq '.result[] | select(
 ## Steps
 
 ```sh
-source /Volumes/PortableSSD/DevTools/careloop-env.sh
 OUT=<a folder outside the repo>
 MODELS=$(sf data query --target-org careloop-dev --query "SELECT Id FROM Equipment_Model__c ORDER BY Name" --json | jq -r '[.result.records[].Id] | join(",")')
 python3 scripts/bulk/generate_history.py --out "$OUT" --models "$MODELS"
