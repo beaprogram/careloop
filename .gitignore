@@ -62,3 +62,8 @@ target/
 .code-analyzer/
 code-analyzer-results.*
 apex-results/
+
+# AI assistant instruction files (kept locally, not published)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
