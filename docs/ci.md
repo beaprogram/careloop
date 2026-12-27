@@ -1,6 +1,6 @@
 # Continuous integration
 
-Workflow: `.github/workflows/ci.yml`. It runs on pull requests to `main` (and by hand with `workflow_dispatch`).
+Workflow: `.github/workflows/ci.yml`. It runs on pull requests to `main`, on pushes to `main`, and by hand with `workflow_dispatch`. Pushes and manual runs do the `static` and `relay` jobs only.
 
 | Job           | What it does                                                                                                                                                                                                                                                                                                                      | Needs secrets |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -28,7 +28,6 @@ On 2026-12-18 the logs of runs 1 to 4 on pull request #1 were deleted because th
 ## Run the same checks locally
 
 ```
-source /Volumes/PortableSSD/DevTools/careloop-env.sh   # this machine only: keeps caches on the SSD
 scripts/ci/local-ci.sh
 ```
 
